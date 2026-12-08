@@ -1,0 +1,54 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile",
+  "description": "Uprawnienia aplikacji mobilnej pracownika: odczyt pliku .mspdion, powiadomienia i otwarcie pliku kalendarza.",
+  "platforms": [
+    "android",
+    "iOS"
+  ],
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "dialog:allow-message",
+    "os:allow-platform",
+    "os:allow-version",
+    "opener:default",
+    "opener:allow-open-path",
+    "opener:allow-open-url",
+    "notification:default",
+    "fs:allow-read-text-file",
+    "fs:allow-write-text-file",
+    "fs:allow-mkdir",
+    "fs:allow-exists",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        "$APPDATA/**",
+        "$APPDATA/*",
+        "$APPLOCALDATA/**",
+        "$APPLOCALDATA/*",
+        "$DOCUMENT/**",
+        "$DOCUMENT/*",
+        "$DOWNLOAD/**",
+        "$DOWNLOAD/*",
+        "$CACHE/**",
+        "$CACHE/*",
+        {
+          "path": "**",
+          "pathPermission": "read-only"
+        }
+      ],
+      "deny": [
+        "/etc/**",
+        "/proc/**",
+        "/sys/**",
+        "/dev/**",
+        "/private/etc/**"
+      ]
+    }
+  ]
+}

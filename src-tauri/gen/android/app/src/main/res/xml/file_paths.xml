@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+  <external-path name="my_images" path="." />
+  <!-- Aplikacja mobilna zapisuje plik .ics w katalogu danych aplikacji
+       (appLocalDataDir) i przekazuje go do kalendarza systemowego.
+       Bez tej ścieżki FileProvider nie udostępni pliku innym aplikacjom. -->
+  <files-path name="app_files" path="." />
+  <cache-path name="my_cache_images" path="." />
+  <!-- Pliki pobrane przez Storage Access Framework (wybór pliku przez
+       koordynatora/pracownika) trafiają do katalogu zewnętrznego. -->
+  <external-files-path name="external_app_files" path="." />
+</paths>
