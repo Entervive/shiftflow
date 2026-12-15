@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">"ShiftFlow"</string>
-    <string name="main_activity_title">"ShiftFlow"</string>
+    <string name="app_name">"ShiftFlow Viewer"</string>
+    <string name="main_activity_title">"ShiftFlow Viewer"</string>
 </resources>

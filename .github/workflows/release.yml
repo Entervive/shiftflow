@@ -79,10 +79,15 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-assets
-          find src-tauri/target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' -exec cp {} release-assets/ShiftFlow-macOS-universal.dmg \;
-          if [ -d src-tauri/target/universal-apple-darwin/release/bundle/macos/ShiftFlow.app ]; then
-            tar -czf release-assets/ShiftFlow-macOS-universal.app.tar.gz -C src-tauri/target/universal-apple-darwin/release/bundle/macos ShiftFlow.app
+          DMG_PATH="$(find src-tauri/target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' -print -quit)"
+          APP_PATH="src-tauri/target/universal-apple-darwin/release/bundle/macos/ShiftFlow.app"
+          if [ -z "$DMG_PATH" ] || [ ! -d "$APP_PATH" ]; then
+            echo "Nie znaleziono wymaganych artefaktów macOS (DMG i .app)." >&2
+            exit 1
           fi
+          cp "$DMG_PATH" release-assets/ShiftFlow-macOS-universal.dmg
+          tar -czf release-assets/ShiftFlow-macOS-universal.app.tar.gz \
+            -C src-tauri/target/universal-apple-darwin/release/bundle/macos ShiftFlow.app
           ls -lh release-assets
 
       - name: Package Linux & Web PWA artifacts
@@ -90,9 +95,16 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-assets
-          find src-tauri/target/release/bundle/appimage -name '*.AppImage' -exec cp {} release-assets/ShiftFlow-linux-x64.AppImage \; || true
-          find src-tauri/target/release/bundle/deb -name '*.deb' -exec cp {} release-assets/ShiftFlow-linux-amd64.deb \; || true
-          find src-tauri/target/release/bundle/rpm -name '*.rpm' -exec cp {} release-assets/ShiftFlow-linux-x86_64.rpm \; || true
+          APPIMAGE_PATH="$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' -print -quit)"
+          DEB_PATH="$(find src-tauri/target/release/bundle/deb -name '*.deb' -print -quit)"
+          RPM_PATH="$(find src-tauri/target/release/bundle/rpm -name '*.rpm' -print -quit)"
+          if [ -z "$APPIMAGE_PATH" ] || [ -z "$DEB_PATH" ] || [ -z "$RPM_PATH" ]; then
+            echo "Nie znaleziono wymaganych artefaktów Linux (AppImage, deb i rpm)." >&2
+            exit 1
+          fi
+          cp "$APPIMAGE_PATH" release-assets/ShiftFlow-linux-x64.AppImage
+          cp "$DEB_PATH" release-assets/ShiftFlow-linux-amd64.deb
+          cp "$RPM_PATH" release-assets/ShiftFlow-linux-x86_64.rpm
           (cd dist && zip -r ../release-assets/ShiftFlow-web-pwa.zip .)
           ls -lh release-assets
 
@@ -101,8 +113,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
-          Get-ChildItem -Path src-tauri/target/release/bundle/nsis -Filter "*.exe" | Select-Object -First 1 | Copy-Item -Destination release-assets/ShiftFlow-windows-x64-setup.exe
-          Get-ChildItem -Path src-tauri/target/release/bundle/msi -Filter "*.msi" | Select-Object -First 1 | Copy-Item -Destination release-assets/ShiftFlow-windows-x64.msi
+          $setup = Get-ChildItem -Path src-tauri/target/release/bundle/nsis -Filter "*.exe" | Select-Object -First 1
+          $msi = Get-ChildItem -Path src-tauri/target/release/bundle/msi -Filter "*.msi" | Select-Object -First 1
+          if (-not $setup -or -not $msi) {
+            throw "Nie znaleziono wymaganych instalatorów Windows (EXE i MSI)."
+          }
+          Copy-Item -Path $setup.FullName -Destination release-assets/ShiftFlow-windows-x64-setup.exe
+          Copy-Item -Path $msi.FullName -Destination release-assets/ShiftFlow-windows-x64.msi
           Get-ChildItem release-assets
 
       - name: Upload desktop artifacts
@@ -110,6 +127,7 @@ jobs:
         with:
           name: desktop-${{ matrix.platform }}
           path: release-assets/*
+          if-no-files-found: error
 
   build-android:
     name: Mobile (Android APK & AAB)
@@ -175,6 +193,10 @@ jobs:
           if [ -z "$RAW_APK" ]; then
             RAW_APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)"
           fi
+          if [ -z "$RAW_APK" ]; then
+            echo "Nie znaleziono zbudowanego pliku APK dla Androida." >&2
+            exit 1
+          fi
 
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
@@ -193,19 +215,19 @@ jobs:
             KEY_PASS="shiftflow-ci"
           fi
 
-          "$ZIPALIGN" -f -p 4 "$RAW_APK" release-assets/ShiftFlow-android-aligned.apk
+          "$ZIPALIGN" -f -p 4 "$RAW_APK" release-assets/ShiftFlow-Viewer-Android-aligned.apk
           "$APKSIGNER" sign \
             --ks release.keystore \
             --ks-pass "pass:${KEYSTORE_PASS}" \
             --ks-key-alias "$KEY_ALIAS" \
             --key-pass "pass:${KEY_PASS}" \
-            --out release-assets/ShiftFlow-android-universal.apk \
-            release-assets/ShiftFlow-android-aligned.apk
-          rm -f release-assets/ShiftFlow-android-aligned.apk release.keystore
+            --out release-assets/ShiftFlow-Viewer-Android.apk \
+            release-assets/ShiftFlow-Viewer-Android-aligned.apk
+          rm -f release-assets/ShiftFlow-Viewer-Android-aligned.apk release.keystore
 
           RAW_AAB="$(find src-tauri/gen/android/app/build/outputs/bundle -name '*.aab' | head -n 1 || true)"
           if [ -n "$RAW_AAB" ]; then
-            cp "$RAW_AAB" release-assets/ShiftFlow-android-universal.aab
+            cp "$RAW_AAB" release-assets/ShiftFlow-Viewer-Android.aab
           fi
           ls -lh release-assets
 
@@ -214,6 +236,7 @@ jobs:
         with:
           name: mobile-android
           path: release-assets/*
+          if-no-files-found: error
 
   build-ios:
     name: Mobile (iOS IPA)
@@ -254,14 +277,11 @@ jobs:
           mkdir -p release-assets ios-payload/Payload
           APP_PATH="$(find src-tauri/gen/apple -maxdepth 7 -name '*.app' -path '*iphoneos*' | head -n 1 || true)"
           if [ -z "$APP_PATH" ]; then
-            APP_PATH="$(find src-tauri/gen/apple -maxdepth 7 -name '*.app' | head -n 1)"
-          fi
-          if [ -z "$APP_PATH" ]; then
-            echo "Nie znaleziono zbudowanego pliku .app dla iOS" >&2
+            echo "Nie znaleziono zbudowanego pliku .app dla urządzeń iOS." >&2
             exit 1
           fi
           cp -R "$APP_PATH" ios-payload/Payload/
-          (cd ios-payload && zip -r ../release-assets/ShiftFlow-iOS-unsigned.ipa Payload)
+          (cd ios-payload && zip -r ../release-assets/ShiftFlow-Viewer-iOS-unsigned.ipa Payload)
           rm -rf ios-payload
           ls -lh release-assets
 
@@ -270,11 +290,12 @@ jobs:
         with:
           name: mobile-ios
           path: release-assets/*
+          if-no-files-found: error
 
   publish-release:
     name: Publish GitHub Release
     needs: [build-desktop, build-android, build-ios]
-    if: always() && (needs.build-desktop.result == 'success' || needs.build-android.result == 'success' || needs.build-ios.result == 'success')
+    if: always() && needs.build-desktop.result == 'success' && needs.build-android.result == 'success' && needs.build-ios.result == 'success'
     runs-on: ubuntu-latest
 
     steps:
@@ -316,6 +337,6 @@ jobs:
               > ```
             - **Windows (x64):** `ShiftFlow-windows-x64-setup.exe` / `.msi`
             - **Linux (x64):** `ShiftFlow-linux-x64.AppImage`, `.deb`, `.rpm`
-            - **Android:** `ShiftFlow-android-universal.apk` (oraz `.aab`)
-            - **iOS:** `ShiftFlow-iOS-unsigned.ipa` *(niepodpisany pakiet IPA — wymaga podpisania własnym certyfikatem Apple lub instalacji przez AltStore / Sideloadly)*
+            - **Android (ShiftFlow Viewer):** `ShiftFlow-Viewer-Android.apk` (oraz `.aab`)
+            - **iOS (ShiftFlow Viewer):** `ShiftFlow-Viewer-iOS-unsigned.ipa` *(niepodpisany pakiet IPA — wymaga podpisania własnym certyfikatem Apple lub instalacji przez AltStore / Sideloadly)*
             - **Web / PWA (self-hosted):** `ShiftFlow-web-pwa.zip`

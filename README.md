@@ -15,8 +15,8 @@ Gotowe paczki instalacyjne są budowane automatycznie w GitHub Actions i publiko
 | **macOS** (Apple Silicon & Intel) | `ShiftFlow-macOS-universal.dmg`, `ShiftFlow-macOS-universal.app.tar.gz` | Wymaga zdjęcia atrybutu kwarantanny Gatekeeper (instrukcja poniżej) |
 | **Windows** (x64) | `ShiftFlow-windows-x64-setup.exe`, `ShiftFlow-windows-x64.msi` | Standardowy instalator Windows |
 | **Linux** (x64) | `ShiftFlow-linux-x64.AppImage`, `.deb`, `.rpm` | Dla AppImage: `chmod +x ShiftFlow-linux-x64.AppImage` |
-| **Android** | `ShiftFlow-android-universal.apk`, `.aab` | Włącz instalację z nieznanych źródeł, aby zainstalować `.apk` |
-| **iOS** | `ShiftFlow-iOS-unsigned.ipa` | Niepodpisany pakiet `.ipa` (wymaga podpisania certyfikatem Apple lub AltStore / Sideloadly) |
+| **Android (ShiftFlow Viewer)** | `ShiftFlow-Viewer-Android.apk`, `.aab` | Osobna aplikacja dla pracownika; włącz instalację z nieznanych źródeł, aby zainstalować `.apk` |
+| **iOS (ShiftFlow Viewer)** | `ShiftFlow-Viewer-iOS-unsigned.ipa` | Osobna aplikacja dla pracownika; niepodpisany pakiet `.ipa` (wymaga podpisania certyfikatem Apple lub instalacji przez AltStore / Sideloadly) |
 | **Web / PWA** | `ShiftFlow-web-pwa.zip` | Statyczne pliki do hostingu na dowolnym serwerze HTTP/HTTPS |
 
 ### macOS — wyłączenie blokady Gatekeeper („uszkodzona aplikacja” / nieznany deweloper)
@@ -44,6 +44,7 @@ Po wykonaniu tej komendy aplikacja uruchomi się normalnie.
   - Druk A4 oraz eksport do **PDF** (grafik + podsumowanie godzin) i **iCalendar (`.ics`)**.
 
 - **Widok pracownika / Pobieranie grafiku (PWA / Android / iOS):**
+  - Natywne aplikacje Android i iOS są osobną aplikacją **ShiftFlow Viewer** (nie zawierają edytora desktopowego).
   - Responsywna agenda dzienna i tygodniowa działająca **w 100% offline** (dane przechowywane lokalnie na urządzeniu).
   - Import plików `.shiftflow`, `.grafik`, `.mspdion` (pełna kompatybilność wsteczna) oraz `.json`.
   - Podświetlanie ostatnich zmian względem poprzedniej wersji grafiku.
@@ -53,7 +54,7 @@ Po wykonaniu tej komendy aplikacja uruchomi się normalnie.
 
 ## Automatyczne wydania (GitHub Actions)
 
-Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) automatycznie buduje wszystkie platformy (macOS Universal, Windows, Linux, Android, iOS oraz Web/PWA) i publikuje je w zakładce **Releases** w dwóch trybach:
+Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) automatycznie buduje wszystkie platformy (macOS Universal, Windows, Linux, Android, iOS oraz Web/PWA) i tworzy GitHub Release wyłącznie wtedy, gdy wszystkie buildy zakończą się powodzeniem. Wydanie uruchamia się:
 
 1. **Po wypchnięciu taga wersji:**
    ```bash
@@ -64,7 +65,7 @@ Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) automa
 
 ### Opcjonalne sekrety do podpisywania Androida
 
-Domyślnie workflow podpisuje plik `ShiftFlow-android-universal.apk` kluczem CI, dzięki czemu można go od razu zainstalować na telefonie. Aby użyć własnego klucza produkcyjnego (np. pod Google Play), dodaj w **Settings → Secrets and variables → Actions**:
+Domyślnie workflow podpisuje plik `ShiftFlow-Viewer-Android.apk` jednorazowym kluczem CI, dzięki czemu można go od razu zainstalować na telefonie. Aby zachować możliwość instalowania aktualizacji na istniejącej instalacji (lub publikować w Google Play), dodaj stały klucz w **Settings → Secrets and variables → Actions**:
 - `ANDROID_KEYSTORE_BASE64` — zakodowany w base64 plik `.jks` / `.keystore`
 - `ANDROID_KEYSTORE_PASSWORD`
 - `ANDROID_KEY_ALIAS`
