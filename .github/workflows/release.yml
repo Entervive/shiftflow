@@ -1,0 +1,321 @@
+name: Release Builds (Desktop & Mobile)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag wersji do wydania (np. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    name: Desktop (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-universal
+            os: macos-latest
+            tauri_args: '--target universal-apple-darwin'
+          - platform: linux-x64
+            os: ubuntu-22.04
+            tauri_args: ''
+          - platform: windows-x64
+            os: windows-latest
+            tauri_args: ''
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            rpm
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.platform }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build Tauri desktop bundles
+        run: bun run tauri build ${{ matrix.tauri_args }}
+
+      - name: Package macOS artifacts
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          find src-tauri/target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' -exec cp {} release-assets/ShiftFlow-macOS-universal.dmg \;
+          if [ -d src-tauri/target/universal-apple-darwin/release/bundle/macos/ShiftFlow.app ]; then
+            tar -czf release-assets/ShiftFlow-macOS-universal.app.tar.gz -C src-tauri/target/universal-apple-darwin/release/bundle/macos ShiftFlow.app
+          fi
+          ls -lh release-assets
+
+      - name: Package Linux & Web PWA artifacts
+        if: matrix.os == 'ubuntu-22.04'
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          find src-tauri/target/release/bundle/appimage -name '*.AppImage' -exec cp {} release-assets/ShiftFlow-linux-x64.AppImage \; || true
+          find src-tauri/target/release/bundle/deb -name '*.deb' -exec cp {} release-assets/ShiftFlow-linux-amd64.deb \; || true
+          find src-tauri/target/release/bundle/rpm -name '*.rpm' -exec cp {} release-assets/ShiftFlow-linux-x86_64.rpm \; || true
+          (cd dist && zip -r ../release-assets/ShiftFlow-web-pwa.zip .)
+          ls -lh release-assets
+
+      - name: Package Windows artifacts
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Get-ChildItem -Path src-tauri/target/release/bundle/nsis -Filter "*.exe" | Select-Object -First 1 | Copy-Item -Destination release-assets/ShiftFlow-windows-x64-setup.exe
+          Get-ChildItem -Path src-tauri/target/release/bundle/msi -Filter "*.msi" | Select-Object -First 1 | Copy-Item -Destination release-assets/ShiftFlow-windows-x64.msi
+          Get-ChildItem release-assets
+
+      - name: Upload desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}
+          path: release-assets/*
+
+  build-android:
+    name: Mobile (Android APK & AAB)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platforms & NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Setup Rust with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: android
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build Android APK & AAB
+        run: bun run tauri:android build
+
+      - name: Sign & package Android release artifacts
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p release-assets
+          APKSIGNER="${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          ZIPALIGN="${ANDROID_HOME}/build-tools/36.0.0/zipalign"
+
+          RAW_APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*universal*release*.apk' | head -n 1)"
+          if [ -z "$RAW_APK" ]; then
+            RAW_APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)"
+          fi
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+            KEYSTORE_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_ALIAS="$ANDROID_KEY_ALIAS"
+            KEY_PASS="$ANDROID_KEY_PASSWORD"
+          else
+            # Bez własnego klucza w Secrets podpisujemy kluczem dystrybucyjnym CI,
+            # aby plik .apk z zakładki Releases dało się od razu zainstalować na telefonie.
+            keytool -genkeypair -v -keystore release.keystore -alias shiftflow \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass shiftflow-ci -keypass shiftflow-ci \
+              -dname "CN=ShiftFlow, O=ShiftFlow"
+            KEYSTORE_PASS="shiftflow-ci"
+            KEY_ALIAS="shiftflow"
+            KEY_PASS="shiftflow-ci"
+          fi
+
+          "$ZIPALIGN" -f -p 4 "$RAW_APK" release-assets/ShiftFlow-android-aligned.apk
+          "$APKSIGNER" sign \
+            --ks release.keystore \
+            --ks-pass "pass:${KEYSTORE_PASS}" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass "pass:${KEY_PASS}" \
+            --out release-assets/ShiftFlow-android-universal.apk \
+            release-assets/ShiftFlow-android-aligned.apk
+          rm -f release-assets/ShiftFlow-android-aligned.apk release.keystore
+
+          RAW_AAB="$(find src-tauri/gen/android/app/build/outputs/bundle -name '*.aab' | head -n 1 || true)"
+          if [ -n "$RAW_AAB" ]; then
+            cp "$RAW_AAB" release-assets/ShiftFlow-android-universal.aab
+          fi
+          ls -lh release-assets
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-android
+          path: release-assets/*
+
+  build-ios:
+    name: Mobile (iOS IPA)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Rust with iOS targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+          components: llvm-tools
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ios
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build iOS app bundle
+        run: bash scripts/build-ios.sh
+
+      - name: Package iOS IPA
+        run: |
+          mkdir -p release-assets ios-payload/Payload
+          APP_PATH="$(find src-tauri/gen/apple -maxdepth 7 -name '*.app' -path '*iphoneos*' | head -n 1 || true)"
+          if [ -z "$APP_PATH" ]; then
+            APP_PATH="$(find src-tauri/gen/apple -maxdepth 7 -name '*.app' | head -n 1)"
+          fi
+          if [ -z "$APP_PATH" ]; then
+            echo "Nie znaleziono zbudowanego pliku .app dla iOS" >&2
+            exit 1
+          fi
+          cp -R "$APP_PATH" ios-payload/Payload/
+          (cd ios-payload && zip -r ../release-assets/ShiftFlow-iOS-unsigned.ipa Payload)
+          rm -rf ios-payload
+          ls -lh release-assets
+
+      - name: Upload iOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-ios
+          path: release-assets/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-desktop, build-android, build-ios]
+    if: always() && (needs.build-desktop.result == 'success' || needs.build-android.result == 'success' || needs.build-ios.result == 'success')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Prepare release tag and notes
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          ls -lh artifacts
+
+      - name: Create Release and upload binaries
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ShiftFlow ${{ steps.meta.outputs.tag }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: artifacts/*
+          body: |
+            ## ShiftFlow ${{ steps.meta.outputs.tag }}
+
+            Gotowe paczki do pobrania dla systemów desktopowych, mobilnych oraz Web/PWA:
+
+            - **macOS (Universal Apple Silicon + Intel):** `ShiftFlow-macOS-universal.dmg` / `.app.tar.gz`
+              > **Uwaga (Gatekeeper na macOS):** Aplikacja nie jest notoryzowana certyfikatem Apple Developer. Po przeniesieniu `ShiftFlow.app` do folderu `/Applications` uruchom w Terminalu:
+              > ```bash
+              > xattr -cr /Applications/ShiftFlow.app
+              > ```
+            - **Windows (x64):** `ShiftFlow-windows-x64-setup.exe` / `.msi`
+            - **Linux (x64):** `ShiftFlow-linux-x64.AppImage`, `.deb`, `.rpm`
+            - **Android:** `ShiftFlow-android-universal.apk` (oraz `.aab`)
+            - **iOS:** `ShiftFlow-iOS-unsigned.ipa` *(niepodpisany pakiet IPA — wymaga podpisania własnym certyfikatem Apple lub instalacji przez AltStore / Sideloadly)*
+            - **Web / PWA (self-hosted):** `ShiftFlow-web-pwa.zip`

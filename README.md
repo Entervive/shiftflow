@@ -6,6 +6,34 @@
 
 ---
 
+## Pobieranie gotowej aplikacji (GitHub Releases)
+
+Gotowe paczki instalacyjne są budowane automatycznie w GitHub Actions i publikowane w zakładce **Releases**:
+
+| Platforma | Pliki w Releases | Uwagi instalacyjne |
+| --- | --- | --- |
+| **macOS** (Apple Silicon & Intel) | `ShiftFlow-macOS-universal.dmg`, `ShiftFlow-macOS-universal.app.tar.gz` | Wymaga zdjęcia atrybutu kwarantanny Gatekeeper (instrukcja poniżej) |
+| **Windows** (x64) | `ShiftFlow-windows-x64-setup.exe`, `ShiftFlow-windows-x64.msi` | Standardowy instalator Windows |
+| **Linux** (x64) | `ShiftFlow-linux-x64.AppImage`, `.deb`, `.rpm` | Dla AppImage: `chmod +x ShiftFlow-linux-x64.AppImage` |
+| **Android** | `ShiftFlow-android-universal.apk`, `.aab` | Włącz instalację z nieznanych źródeł, aby zainstalować `.apk` |
+| **iOS** | `ShiftFlow-iOS-unsigned.ipa` | Niepodpisany pakiet `.ipa` (wymaga podpisania certyfikatem Apple lub AltStore / Sideloadly) |
+| **Web / PWA** | `ShiftFlow-web-pwa.zip` | Statyczne pliki do hostingu na dowolnym serwerze HTTP/HTTPS |
+
+### macOS — wyłączenie blokady Gatekeeper („uszkodzona aplikacja” / nieznany deweloper)
+
+Ponieważ automatyczne buildy macOS z GitHub Releases nie są notoryzowane płatnym certyfikatem Apple Developer, macOS Gatekeeper może wyświetlić komunikat o niezweryfikowanym deweloperze lub uszkodzonym pliku.
+
+1. Otwórz pobrany plik `ShiftFlow-macOS-universal.dmg` i przeciągnij **ShiftFlow.app** do folderu **Aplikacje (`/Applications`)**.
+2. Otwórz **Terminal** i usuń atrybut kwarantanny poleceniem:
+
+```bash
+xattr -cr /Applications/ShiftFlow.app
+```
+
+Po wykonaniu tej komendy aplikacja uruchomi się normalnie.
+
+---
+
 ## Najważniejsze funkcje
 
 - **Kreator grafików (Desktop / Web):**
@@ -23,7 +51,28 @@
 
 ---
 
-## Uruchomienie projektu
+## Automatyczne wydania (GitHub Actions)
+
+Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) automatycznie buduje wszystkie platformy (macOS Universal, Windows, Linux, Android, iOS oraz Web/PWA) i publikuje je w zakładce **Releases** w dwóch trybach:
+
+1. **Po wypchnięciu taga wersji:**
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+2. **Ręcznie z GitHub UI:** zakładka **Actions** → **Release Builds (Desktop & Mobile)** → **Run workflow** (z podaniem taga, np. `v1.0.0`).
+
+### Opcjonalne sekrety do podpisywania Androida
+
+Domyślnie workflow podpisuje plik `ShiftFlow-android-universal.apk` kluczem CI, dzięki czemu można go od razu zainstalować na telefonie. Aby użyć własnego klucza produkcyjnego (np. pod Google Play), dodaj w **Settings → Secrets and variables → Actions**:
+- `ANDROID_KEYSTORE_BASE64` — zakodowany w base64 plik `.jks` / `.keystore`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+---
+
+## Uruchomienie lokalne (Development)
 
 Wymagania: [Bun](https://bun.sh/) (lub Node.js 20+), a do budowania aplikacji natywnych — [Rust & Tauri CLI](https://v2.tauri.app/).
 
