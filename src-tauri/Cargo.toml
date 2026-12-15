@@ -1,8 +1,8 @@
 [package]
-name = "app"
-version = "0.1.0"
-description = "Generator grafików dla MSPDION"
-authors = ["MSPDION"]
+name = "shiftflow"
+version = "1.0.0"
+description = "ShiftFlow — Uniwersalna aplikacja do tworzenia i pobierania grafików dla firm"
+authors = ["ShiftFlow"]
 license = ""
 repository = ""
 edition = "2021"
@@ -27,7 +27,7 @@ tauri-plugin-log = "2"
 # Wtyczki potrzebne aplikacji mobilnej pracownika:
 # - notification: powiadomienia o podejściu zajęć,
 # - opener: otwarcie pliku .ics w systemowym kalendarzu / arkuszu udostępniania,
-# - fs: odczyt pliku .mspdion wybranego w pamięci telefonu,
+# - fs: odczyt pliku grafiku (.shiftflow / .mspdion) wybranego w pamięci telefonu,
 # - os: rozpoznanie Androida/iOS.
 # Wersje muszą być zgodne z pakietami npm @tauri-apps/plugin-* — CLI Tauri
 # odmawia budowania przy rozjeździe wersji.

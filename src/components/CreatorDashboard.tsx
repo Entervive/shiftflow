@@ -11,18 +11,36 @@ import {
   Sparkles,
   Info,
 } from "lucide-react";
-import { ScheduleEntry } from "../types";
+import { ScheduleConfig, ScheduleEntry } from "../types";
 import { calculateSummaryHours } from "../utils/scheduleUtils";
 
 interface CreatorDashboardProps {
   entries: ScheduleEntry[];
+  config?: ScheduleConfig;
 }
+
+const CARD_PALETTES = [
+  { bg: "border-blue-200 bg-blue-50/50", text: "text-blue-700" },
+  { bg: "border-emerald-200 bg-emerald-50/50", text: "text-emerald-700" },
+  { bg: "border-purple-200 bg-purple-50/50", text: "text-purple-700" },
+  { bg: "border-amber-200 bg-amber-50/50", text: "text-amber-700" },
+  { bg: "border-rose-200 bg-rose-50/50", text: "text-rose-700" },
+  { bg: "border-cyan-200 bg-cyan-50/50", text: "text-cyan-700" },
+];
+
+const DEPT_PALETTES = [
+  { bg: "border-indigo-200 bg-indigo-50/50", text: "text-indigo-700" },
+  { bg: "border-teal-200 bg-teal-50/50", text: "text-teal-700" },
+  { bg: "border-cyan-200 bg-cyan-50/50", text: "text-cyan-700" },
+  { bg: "border-zinc-200 bg-zinc-50/50", text: "text-zinc-700" },
+];
 
 export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
   entries,
+  config,
 }) => {
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
-  const summary = calculateSummaryHours(entries);
+  const summary = calculateSummaryHours(entries, config?.industryPreset || "general");
 
   // Sprawdzenie czy są jakiekolwiek przypisane dane
   const totalAssignedFundingMinutes = summary.fundingList.reduce(
@@ -55,8 +73,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-blue-200/80 hidden sm:block">
-              Bieżące statystyki finansowania (PFRON, DZIENNY, PA, WWRD,
-              ODPŁATNA, Inne) oraz instytucji (Szkoła, Przedszkole, OWI, Inne)
+              Bieżące statystyki budżetów / projektów oraz działów / jednostek w grafiku
             </p>
           </div>
         </div>
@@ -98,7 +115,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                 <div className="flex items-center gap-1.5">
                   <DollarSign className="w-4 h-4 text-blue-600" />
                   <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-900">
-                    Źródła finansowania
+                    Budżet / Źródła finansowania
                   </h3>
                 </div>
                 <span className="text-xs font-semibold text-zinc-500">
@@ -111,37 +128,11 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
 
               {/* Siatka opcji finansowania */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {summary.fundingList.map((item) => {
+                {summary.fundingList.map((item, idx) => {
                   const hasHours = item.minutes > 0;
-                  const isPfron = item.id === "PFRON";
-                  const isNfz = item.id === "NFZ";
-                  const isPa = item.id === "PA";
-                  const isMen = item.id === "MEN";
-                  const isOdplatna = item.id === "ODPLATNA";
-
-                  const badgeBg = isPfron
-                    ? "border-blue-200 bg-blue-50/50"
-                    : isNfz
-                      ? "border-emerald-200 bg-emerald-50/50"
-                      : isPa
-                        ? "border-purple-200 bg-purple-50/50"
-                        : isMen
-                          ? "border-amber-200 bg-amber-50/50"
-                          : isOdplatna
-                            ? "border-rose-200 bg-rose-50/50"
-                            : "border-zinc-200 bg-zinc-50/50";
-
-                  const textBadge = isPfron
-                    ? "text-blue-700"
-                    : isNfz
-                      ? "text-emerald-700"
-                      : isPa
-                        ? "text-purple-700"
-                        : isMen
-                          ? "text-amber-700"
-                          : isOdplatna
-                            ? "text-rose-700"
-                            : "text-zinc-700";
+                  const palette = CARD_PALETTES[idx % CARD_PALETTES.length];
+                  const badgeBg = palette.bg;
+                  const textBadge = palette.text;
 
                   return (
                     <div
@@ -193,7 +184,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                 <div className="flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-indigo-600" />
                   <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-900">
-                    Instytucje / Placówki
+                    Działy / Jednostki
                   </h3>
                 </div>
                 <span className="text-xs font-semibold text-zinc-500">
@@ -206,27 +197,11 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
 
               {/* Siatka opcji instytucji */}
               <div className="grid grid-cols-2 gap-2">
-                {summary.institutionList.map((item) => {
+                {summary.institutionList.map((item, idx) => {
                   const hasHours = item.minutes > 0;
-                  const isSzkola = item.id === "Szkoła";
-                  const isPrzedszkole = item.id === "Przedszkole";
-                  const isOwi = item.id === "OWI";
-
-                  const badgeBg = isSzkola
-                    ? "border-indigo-200 bg-indigo-50/50"
-                    : isPrzedszkole
-                      ? "border-teal-200 bg-teal-50/50"
-                      : isOwi
-                        ? "border-cyan-200 bg-cyan-50/50"
-                        : "border-zinc-200 bg-zinc-50/50";
-
-                  const textBadge = isSzkola
-                    ? "text-indigo-700"
-                    : isPrzedszkole
-                      ? "text-teal-700"
-                      : isOwi
-                        ? "text-cyan-700"
-                        : "text-zinc-700";
+                  const palette = DEPT_PALETTES[idx % DEPT_PALETTES.length];
+                  const badgeBg = palette.bg;
+                  const textBadge = palette.text;
 
                   return (
                     <div
@@ -262,7 +237,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                 <div className="mt-2.5 pt-2 border-t border-zinc-100 flex items-center justify-between text-[11px] text-zinc-500">
                   <span className="flex items-center gap-1">
                     <Info className="w-3.5 h-3.5 text-zinc-400" />
-                    Wpisy bez wybranej instytucji:
+                    Wpisy bez wybranego działu / jednostki:
                   </span>
                   <strong className="text-zinc-700">
                     {summary.unassignedInstitution.hours}h (

@@ -187,7 +187,7 @@ async function printPngInWeb(dataUrl: string): Promise<void> {
       <html>
         <head>
           <meta charset="utf-8">
-          <title>Grafik MSPDION</title>
+          <title>ShiftFlow — Grafik</title>
           <style>
             @page {
               size: A4 landscape;
@@ -346,8 +346,9 @@ export async function exportFundingSourcesToPdf(
   const createdAt = new Date().toLocaleString('pl-PL');
   const generatedAt = new Date();
   const employeeName = config?.employeeName?.trim() || 'Nie podano';
-  const scheduleTitle = config?.title?.trim() || 'Grafik zajęć MSPDION';
-  const summary = calculateSummaryHours(entries);
+  const companyName = config?.companyName?.trim() || 'ShiftFlow';
+  const scheduleTitle = config?.title?.trim() || `Grafik — ${companyName}`;
+  const summary = calculateSummaryHours(entries, config?.industryPreset || 'general');
 
   const pdf = new jsPDF({
     orientation: 'portrait',
@@ -524,7 +525,7 @@ export async function exportFundingSourcesToPdf(
       pdf.setFontSize(8);
       pdf.setTextColor(161, 161, 170);
       pdf.text(
-        `MSPDION • Rozliczenie godzin • Strona ${pageNumber}`,
+        `${companyName} • Rozliczenie godzin • Strona ${pageNumber}`,
         margin,
         290,
       );

@@ -19,20 +19,20 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: false,
-        includeAssets: ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'],
+        includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'],
         manifest: {
-          name: 'Grafik MSPDION — mój grafik pracy',
-          short_name: 'Grafik MSPDION',
+          name: 'ShiftFlow — Grafik pracy',
+          short_name: 'ShiftFlow',
           description:
-            'Grafik zajęć dla pracowników MSPDION: plan dnia, przypomnienia o nadchodzących zajęciach i eksport do kalendarza.',
+            'Uniwersalna aplikacja dla firm i pracowników: tworzenie grafiku, podgląd planu dnia, przypomnienia i eksport do kalendarza (.ics) oraz PDF.',
           lang: 'pl-PL',
           start_url: '/?view=mobile',
           scope: '/',
-          id: 'mspdion-grafik',
+          id: 'shiftflow-app',
           display: 'standalone',
           orientation: 'portrait-primary',
           background_color: '#fafafa',
-          theme_color: '#18181b',
+          theme_color: '#1e3a8a',
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
             { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -56,7 +56,7 @@ export default defineConfig(() => {
               urlPattern: ({ request }) => request.destination === 'font',
               handler: 'CacheFirst',
               options: {
-                cacheName: 'mspdion-fonts',
+                cacheName: 'shiftflow-fonts',
                 expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
               },
             },

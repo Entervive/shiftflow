@@ -236,22 +236,22 @@ export async function getMobileFileFilters(): Promise<
     // `public.json` — pliki JSON rozpoznane przez system (iCloud Drive, Mail).
     // `public.data` — wszystko inne, na wypadek nietypowego typowania pliku.
     return [
-      { name: 'Grafik MSPDION', extensions: ['public.json', 'public.data'] },
+      { name: 'Grafik ShiftFlow', extensions: ['public.json', 'public.data'] },
     ];
   }
 
   // Android: gwiazdka to jedyny sposób, by pokazać plik o nieznanym typie MIME.
-  return [{ name: 'Grafik MSPDION', extensions: ['*/*'] }];
+  return [{ name: 'Grafik ShiftFlow', extensions: ['*/*'] }];
 }
 
-/** Czy nazwa pliku wygląda na plik grafiku MSPDION. */
+/** Czy nazwa pliku wygląda na plik grafiku ShiftFlow (lub starszy .mspdion). */
 export function isScheduleFileName(name: string): boolean {
-  return /\.(mspdion|json)$/i.test(name);
+  return /\.(shiftflow|grafik|mspdion|json)$/i.test(name);
 }
 
 /** Dopuszczalne typy atrybutu `accept` — na telefonach celowo permissive. */
 export function getFileInputAccept(mobile: boolean): string {
-  return mobile ? '*/*' : '.mspdion,.json,application/json';
+  return mobile ? '*/*' : '.shiftflow,.grafik,.mspdion,.json,application/json';
 }
 
 /* -------------------------------------------------------------------------- */

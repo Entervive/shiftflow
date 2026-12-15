@@ -4,6 +4,8 @@ import {
   DayWorkHours,
   FUNDING_OPTIONS,
   FundingType,
+  INDUSTRY_PRESETS,
+  IndustryPresetId,
   OrderType,
   ScheduleConfig,
   ScheduleEntry,
@@ -62,7 +64,9 @@ export function isoToDateFormatted(isoStr: string): string {
 }
 
 export const INITIAL_CONFIG: ScheduleConfig = {
-  title: 'GRAFIK NA ROK SZKOLNY 2025-2026',
+  title: 'GRAFIK PRACY',
+  companyName: 'Moja Firma',
+  industryPreset: 'general',
   employeeName: '',
   validFrom: getTodayFormatted(),
   employmentType: 'pełny',
@@ -74,18 +78,18 @@ export const INITIAL_CONFIG: ScheduleConfig = {
 export const INITIAL_ENTRIES: ScheduleEntry[] = [];
 
 export const SAMPLE_WOKRO_ENTRY: ScheduleEntry = {
-  id: 'sample-entry-wokro',
+  id: 'sample-entry-1',
   day: 'poniedziałek',
   startTime: '08:00',
-  endTime: '09:00',
-  subject: 'WOKRO',
-  room: '8',
-  location: 'Capitol',
-  therapy: 't. pedagogiczna',
-  orderType: 'zlecenie',
-  orderName: 'zlec. Lepsze Jutro',
-  funding: ['PFRON'],
-  institution: 'Szkoła',
+  endTime: '16:00',
+  subject: 'Zmiana poranna',
+  room: 'Biuro',
+  location: 'Siedziba główna',
+  therapy: 'Zmiana podstawowa',
+  orderType: 'etat',
+  orderName: '',
+  funding: ['BUDGET_MAIN'],
+  institution: 'Dział operacyjny',
   createdAt: Date.now(),
 };
 
@@ -111,10 +115,27 @@ export function normalizeFundingType(funding?: string): FundingType | undefined 
   const cleaned = funding.trim();
   const mapped = cleaned === 'NFZ' ? 'DZIENNY' : cleaned === 'MEN' ? 'WWRD' : cleaned;
 
-  if (['PFRON', 'DZIENNY', 'PA', 'WWRD', 'WOKRO', 'ODPLATNA', 'LEPSZE_JUTRO_II', 'KOLEJNY_KROK', 'KSZTALCENIE_SPECJALNE', 'inne'].includes(mapped)) {
+  if (
+    [
+      'BUDGET_MAIN',
+      'PROJECT_EXT',
+      'CLIENT_DIRECT',
+      'INTERNAL',
+      'PFRON',
+      'DZIENNY',
+      'PA',
+      'WWRD',
+      'WOKRO',
+      'ODPLATNA',
+      'LEPSZE_JUTRO_II',
+      'KOLEJNY_KROK',
+      'KSZTALCENIE_SPECJALNE',
+      'inne',
+    ].includes(mapped)
+  ) {
     return mapped as FundingType;
   }
-  return undefined;
+  return cleaned as FundingType;
 }
 
 export function normalizeFundingValues(
@@ -162,9 +183,13 @@ export function buildAxisConflictMessage(
   return `Nie można ustawić osi ${startHour}-${endHour}, bo ukryłaby istniejące wpisy: ${conflictText}${moreText}. Najpierw zmień godziny wpisów albo zostaw szerszy zakres.`;
 }
 
-export function calculateSummaryHours(entries: ScheduleEntry[]) {
+export function calculateSummaryHours(
+  entries: ScheduleEntry[],
+  presetId: IndustryPresetId = 'general',
+) {
   const days: DayOfWeek[] = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek'];
-  
+  const preset = INDUSTRY_PRESETS[presetId] || INDUSTRY_PRESETS.general;
+
   const perDay: Record<DayOfWeek, { etatMinutes: number; zlecenieMinutes: number }> = {
     poniedziałek: { etatMinutes: 0, zlecenieMinutes: 0 },
     wtorek: { etatMinutes: 0, zlecenieMinutes: 0 },
@@ -176,10 +201,10 @@ export function calculateSummaryHours(entries: ScheduleEntry[]) {
   let totalEtatMinutes = 0;
   let totalZlecenieMinutes = 0;
 
-  // Finansowanie: zliczanie na bieżąco (mapa budowana z FUNDING_OPTIONS,
-  // żeby nowe opcje były ujmowane automatycznie)
+  // Finansowanie / budżety: startujemy od wybranego szablonu branżowego, a inne znane
+  // opcje (np. z wczytanych plików) dokładamy dynamicznie przy zliczaniu wpisów.
   const fundingMap: Record<string, { label: string; minutes: number; count: number }> = {};
-  for (const opt of FUNDING_OPTIONS) {
+  for (const opt of preset.fundingOptions) {
     if (opt.id !== 'inne') {
       fundingMap[opt.id] = { label: opt.label, minutes: 0, count: 0 };
     }
@@ -188,12 +213,13 @@ export function calculateSummaryHours(entries: ScheduleEntry[]) {
   let unassignedFundingMinutes = 0;
   let unassignedFundingCount = 0;
 
-  // Instytucje: zliczanie na bieżąco
-  const institutionMap: Record<string, { label: string; minutes: number; count: number }> = {
-    Szkoła: { label: 'Szkoła', minutes: 0, count: 0 },
-    Przedszkole: { label: 'Przedszkole', minutes: 0, count: 0 },
-    OWI: { label: 'OWI', minutes: 0, count: 0 },
-  };
+  // Działy / instytucje: startujemy od wybranego szablonu branżowego
+  const institutionMap: Record<string, { label: string; minutes: number; count: number }> = {};
+  for (const opt of preset.institutions) {
+    if (opt.id !== 'inne') {
+      institutionMap[opt.id] = { label: opt.label, minutes: 0, count: 0 };
+    }
+  }
   const customInstitutionMap: Record<string, { label: string; minutes: number; count: number }> = {};
   let unassignedInstitutionMinutes = 0;
   let unassignedInstitutionCount = 0;
@@ -222,7 +248,7 @@ export function calculateSummaryHours(entries: ScheduleEntry[]) {
       totalZlecenieMinutes += duration;
     }
 
-    // Finansowanie
+    // Finansowanie / budżety
     const entryFunding = normalizeFundingValues(entry.funding);
     if (entryFunding.length > 0) {
       for (const fundingType of entryFunding) {
@@ -233,7 +259,12 @@ export function calculateSummaryHours(entries: ScheduleEntry[]) {
           }
           customFundingMap[customName].minutes += duration;
           customFundingMap[customName].count += 1;
-        } else if (fundingMap[fundingType]) {
+        } else {
+          if (!fundingMap[fundingType]) {
+            const knownLabel =
+              FUNDING_OPTIONS.find((o) => o.id === fundingType)?.label || fundingType;
+            fundingMap[fundingType] = { label: knownLabel, minutes: 0, count: 0 };
+          }
           fundingMap[fundingType].minutes += duration;
           fundingMap[fundingType].count += 1;
         }
@@ -243,7 +274,7 @@ export function calculateSummaryHours(entries: ScheduleEntry[]) {
       unassignedFundingCount += 1;
     }
 
-    // Instytucje
+    // Działy / instytucje
     if (entry.institution) {
       if (entry.institution === 'inne') {
         const customInst = (entry.customInstitution || '').trim() || 'Inne';
@@ -252,7 +283,14 @@ export function calculateSummaryHours(entries: ScheduleEntry[]) {
         }
         customInstitutionMap[customInst].minutes += duration;
         customInstitutionMap[customInst].count += 1;
-      } else if (institutionMap[entry.institution]) {
+      } else {
+        if (!institutionMap[entry.institution]) {
+          institutionMap[entry.institution] = {
+            label: entry.institution,
+            minutes: 0,
+            count: 0,
+          };
+        }
         institutionMap[entry.institution].minutes += duration;
         institutionMap[entry.institution].count += 1;
       }

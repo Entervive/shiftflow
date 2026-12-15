@@ -173,7 +173,7 @@ export const MobileExportSheet: React.FC<MobileExportSheetProps> = ({
               </span>
               <span className="mt-0.5 block text-[11px] text-zinc-500">
                 Alarm zapisujemy w pliku kalendarza — przypomni o nim aplikacja
-                kalendarza na telefonie, nawet gdy Grafik MSPDION jest zamknięty.
+                kalendarza na telefonie, nawet gdy aplikacja ShiftFlow jest zamknięta.
               </span>
             </span>
           </label>

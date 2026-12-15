@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="cardClip">
+      <rect x="192" y="212" width="640" height="600" rx="96"/>
+    </clipPath>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="50%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <radialGradient id="glowGrad" cx="28%" cy="22%" r="70%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#1E1B4B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#EFF6FF" stop-opacity="0.94"/>
+    </linearGradient>
+    <linearGradient id="flowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#0F172A" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed gradient background -->
+  <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+  <rect width="1024" height="1024" fill="url(#glowGrad)"/>
+
+  <!-- Subtle background grid accents -->
+  <g opacity="0.08" stroke="#FFFFFF" stroke-width="2">
+    <line x1="256" y1="0" x2="256" y2="1024"/>
+    <line x1="512" y1="0" x2="512" y2="1024"/>
+    <line x1="768" y1="0" x2="768" y2="1024"/>
+    <line x1="0" y1="256" x2="1024" y2="256"/>
+    <line x1="0" y1="512" x2="1024" y2="512"/>
+    <line x1="0" y1="768" x2="1024" y2="768"/>
+  </g>
+
+  <!-- Main schedule card -->
+  <g filter="url(#softShadow)">
+    <rect x="192" y="212" width="640" height="600" rx="96" fill="url(#cardGrad)"/>
+    <!-- Top calendar binding tabs -->
+    <rect x="332" y="164" width="56" height="96" rx="28" fill="#E0F2FE"/>
+    <rect x="636" y="164" width="56" height="96" rx="28" fill="#E0F2FE"/>
+    <!-- Header divider -->
+    <rect x="192" y="212" width="640" height="128" fill="#DBEAFE" opacity="0.55" clip-path="url(#cardClip)"/>
+  </g>
+
+  <!-- Header dots -->
+  <circle cx="288" cy="276" r="16" fill="#2563EB" opacity="0.35"/>
+  <circle cx="340" cy="276" r="16" fill="#2563EB" opacity="0.35"/>
+  <circle cx="392" cy="276" r="16" fill="#2563EB" opacity="0.35"/>
+
+  <!-- Shift blocks (time bars) -->
+  <!-- Row 1: morning shift -->
+  <rect x="260" y="400" width="280" height="72" rx="24" fill="url(#flowGrad)"/>
+  <circle cx="298" cy="436" r="12" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- Row 2: mid shift -->
+  <rect x="372" y="512" width="320" height="72" rx="24" fill="#3B82F6" opacity="0.88"/>
+  <circle cx="410" cy="548" r="12" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- Row 3: evening shift + flow arrow -->
+  <rect x="260" y="624" width="240" height="72" rx="24" fill="#0EA5E9"/>
+  <circle cx="298" cy="660" r="12" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- Dynamic flow arrow on the right -->
+  <path d="M 556 660 L 680 660 M 644 624 L 684 660 L 644 696"
+        fill="none" stroke="#1D4ED8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Upload, FileText, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { ScheduleConfig, ScheduleEntry } from '../types';
-import { parseMspdionFile } from '../utils/mspdionFormat';
+import { parseScheduleFile } from '../utils/scheduleFormat';
 
 interface ImportModalProps {
   isOpen: boolean;
@@ -31,7 +31,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onImp
     reader.onload = (event) => {
       const text = event.target?.result as string;
       setFileContent(text);
-      const res = parseMspdionFile(text);
+      const res = parseScheduleFile(text);
       if (res.success && res.entries) {
         setParsedData({
           config: res.config,
@@ -63,7 +63,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onImp
     reader.onload = (event) => {
       const text = event.target?.result as string;
       setFileContent(text);
-      const res = parseMspdionFile(text);
+      const res = parseScheduleFile(text);
       if (res.success && res.entries) {
         setParsedData({
           config: res.config,
@@ -89,7 +89,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onImp
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-zinc-50">
           <div className="flex items-center gap-2">
             <Upload className="w-5 h-5 text-zinc-700" />
-            <h2 className="text-base font-bold text-zinc-900">Importuj grafik (.mspdion / .json)</h2>
+            <h2 className="text-base font-bold text-zinc-900">Importuj grafik (.shiftflow / .json)</h2>
           </div>
           <button
             onClick={onClose}
@@ -104,19 +104,19 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onImp
             onDragOver={handleDragOver}
             onDrop={handleDrop}
             className="border-2 border-dashed border-zinc-300 hover:border-zinc-500 rounded-xl p-6 text-center cursor-pointer bg-zinc-50/50 hover:bg-zinc-50 transition-colors"
-            onClick={() => document.getElementById('mspdion-file-input')?.click()}
+            onClick={() => document.getElementById('shiftflow-file-input')?.click()}
           >
             <Upload className="w-8 h-8 mx-auto text-zinc-400 mb-2" />
             <p className="text-sm font-semibold text-zinc-800">
-              {fileName ? fileName : 'Kliknij tutaj lub przeciągnij plik .mspdion'}
+              {fileName ? fileName : 'Kliknij tutaj lub przeciągnij plik grafiku'}
             </p>
             <p className="text-xs text-zinc-500 mt-1">
-              Obsługuje dedykowany format *.mspdion oraz pliki JSON
+              Obsługuje format *.shiftflow, *.grafik, *.mspdion oraz *.json
             </p>
             <input
-              id="mspdion-file-input"
+              id="shiftflow-file-input"
               type="file"
-              accept=".mspdion,.json"
+              accept=".shiftflow,.grafik,.mspdion,.json"
               onChange={handleFileChange}
               className="hidden"
             />
@@ -133,7 +133,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onImp
             <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Pomyślnie rozpoznano plik grafiku MSPDION</span>
+                <span>Pomyślnie rozpoznano plik grafiku ShiftFlow</span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs">

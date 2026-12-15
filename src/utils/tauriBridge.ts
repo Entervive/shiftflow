@@ -53,20 +53,22 @@ export async function readFileNative(filePath: string): Promise<string | null> {
 }
 
 /**
- * Pobiera listę plików .mspdion ze wskazanego folderu w środowisku natywnym Tauri.
+ * Pobiera listę plików grafiku (.shiftflow, .grafik, .mspdion) ze wskazanego folderu w środowisku natywnym Tauri.
  */
-export async function listMspdionFilesNative(
+export async function listScheduleFilesNative(
   directoryPath: string,
 ): Promise<{ name: string; path: string; content: string; last_modified: number }[] | null> {
   if (!isTauri()) return null;
   try {
     const invoke = await getTauriInvoke();
-    return await invoke('list_mspdion_files', { path: directoryPath });
+    return await invoke('list_schedule_files', { path: directoryPath });
   } catch (error) {
     console.error('Błąd odczytu folderu w Tauri:', error);
     return null;
   }
 }
+
+export const listMspdionFilesNative = listScheduleFilesNative;
 
 /**
  * Zapisuje dane do pliku przez natywne okno wyboru ścieżki i zwraca wybraną ścieżkę.
@@ -74,8 +76,8 @@ export async function listMspdionFilesNative(
 export async function saveFileWithDialogNative(
   suggestedName: string,
   contentOrBytes: string | Uint8Array,
-  filterName = 'Grafik MSPDION',
-  extension = 'mspdion',
+  filterName = 'Grafik ShiftFlow',
+  extension = 'shiftflow',
 ): Promise<{ success: boolean; filePath?: string }> {
   if (!isTauri()) return { success: false };
   const { save } = await import('@tauri-apps/plugin-dialog');
@@ -95,7 +97,7 @@ export async function saveFileWithDialogNative(
  */
 export async function saveBlobNative(filename: string, blob: Blob): Promise<boolean> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
-  const ext = filename.split('.').pop() || 'mspdion';
+  const ext = filename.split('.').pop() || 'shiftflow';
   const res = await saveFileWithDialogNative(filename, bytes, 'Plik grafiku', ext);
   return res.success;
 }

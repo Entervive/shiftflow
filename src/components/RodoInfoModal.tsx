@@ -9,6 +9,8 @@ interface RodoInfoModalProps {
 }
 
 const KEYS = [
+  "shiftflow_user_name",
+  "shiftflow_autosave",
   "mspdion_user_name",
   "mspdion_autosave",
   "schedule_config",
@@ -51,7 +53,8 @@ export const RodoInfoModal: React.FC<RodoInfoModalProps> = ({
             </h3>
             <p className="text-zinc-600">
               Administratorem danych osobowych przetwarzanych w grafikach jest
-              Twoja organizacja (ADO). Kontakt w sprawie danych: 71 383 00 14.
+              Twoja firma lub organizacja (ADO), która wdraża i udostępnia
+              grafiki pracownikom.
             </p>
           </section>
 
@@ -65,11 +68,11 @@ export const RodoInfoModal: React.FC<RodoInfoModalProps> = ({
                 grafiku),
               </li>
               <li>
-                dane wpisywane w grafik: godziny, sale, lokalizacje, rodzaj
-                terapii, nazwy zleceń,
+                dane wpisywane w grafik: godziny, stanowiska, lokalizacje, rodzaj
+                zadań, formy rozliczenia,
               </li>
               <li>
-                autor i znacznik czasu rewizji (historia wersji pliku .mspdion).
+                autor i znacznik czasu rewizji (historia wersji pliku grafiku).
               </li>
             </ul>
           </section>
@@ -80,8 +83,8 @@ export const RodoInfoModal: React.FC<RodoInfoModalProps> = ({
             </h3>
             <p className="text-zinc-600">
               Aplikacja działa <strong>lokalnie</strong> — dane zapisywane są w
-              pamięci {storageLabel} oraz w plikach .mspdion na Twoim
-              urządzeniu. Dane nie są przechowywane na zewnętrznym serwerze.
+              pamięci {storageLabel} oraz w plikach grafiku (.shiftflow / .mspdion) na Twoim
+              urządzeniu. Dane nie są przesyłane ani przechowywane na zewnętrznym serwerze.
             </p>
           </section>
 
@@ -89,9 +92,8 @@ export const RodoInfoModal: React.FC<RodoInfoModalProps> = ({
             <h3 className="font-bold text-zinc-900 mb-1">Twoje prawa</h3>
             <p className="text-zinc-600">
               Masz prawo dostępu, sprostowania, usunięcia, ograniczenia
-              przetwarzania, przenoszenia danych oraz sprzeciwu. Możesz także
-              cofnąć zgodę na skanowanie AI w każdej chwili oraz wnieść skargę
-              do Prezesa UODO.
+              przetwarzania, przenoszenia danych oraz sprzeciwu, a także
+              wniesienia skargi do właściwego organu nadzorczego (Prezesa UODO).
             </p>
           </section>
 
@@ -101,7 +103,7 @@ export const RodoInfoModal: React.FC<RodoInfoModalProps> = ({
             </h3>
             <p className="text-zinc-600 mb-3">
               Trwale usunie z pamięci {storageLabel}: Twoje imię i nazwisko,
-              bieżący grafik, autosave i ustawienia. Pliki .mspdion na dysku nie
+              bieżący grafik, autosave i ustawienia. Pliki grafiku zapisane na dysku nie
               są usuwane — usuń je samodzielnie, jeśli są już zbędne.
             </p>
             <button

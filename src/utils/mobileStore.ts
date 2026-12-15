@@ -1,21 +1,23 @@
 import { ScheduleConfig, ScheduleEntry, ScheduleRevision } from '../types';
 import { INITIAL_CONFIG, INITIAL_ENTRIES } from './scheduleUtils';
-import { MspdionFileFormat, parseMspdionFile } from './mspdionFormat';
+import { ScheduleFileFormat, parseScheduleFile } from './scheduleFormat';
 import { buildEntryChangeMarkers } from './changeLog';
 
 /**
  * Magazyn danych grafiku na urządzeniu pracownika.
  *
  * Aplikacja mobilna jest w pełni offline: po pierwszym zaimportowaniu pliku
- * .mspdion trzyma komplet danych w localStorage i nie wymaga sieci ani konta.
+ * .shiftflow / .mspdion trzyma komplet danych w localStorage i nie wymaga sieci ani konta.
  * Zapis jest wersjonowany, żeby migracja między formatami nie gubiła historii.
  */
 
-const STORAGE_KEY = 'mspdion_mobile_snapshot';
+const STORAGE_KEY = 'shiftflow_mobile_snapshot';
+const LEGACY_STORAGE_KEY = 'mspdion_mobile_snapshot';
 const STORAGE_VERSION = 1;
 
 /** Ustawienia powiadomień — trzymane osobno, żeby nie mieszały się z grafikiem. */
-const PREFS_KEY = 'mspdion_mobile_prefs';
+const PREFS_KEY = 'shiftflow_mobile_prefs';
+const LEGACY_PREFS_KEY = 'mspdion_mobile_prefs';
 
 export interface MobileSnapshot {
   storageVersion: number;
@@ -67,17 +69,21 @@ function emptySnapshot(): MobileSnapshot {
 /** Wczytuje zapisany grafik z pamięci urządzenia. */
 export function loadSnapshot(): MobileSnapshot | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<MobileSnapshot>;
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.entries)) {
       return null;
     }
-    return {
+    const snapshot: MobileSnapshot = {
       ...emptySnapshot(),
       ...parsed,
       storageVersion: STORAGE_VERSION,
     };
+    if (!localStorage.getItem(STORAGE_KEY)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    }
+    return snapshot;
   } catch (error) {
     console.warn('Nie udało się odczytać zapisanego grafiku:', error);
     return null;
@@ -99,7 +105,9 @@ export function saveSnapshot(snapshot: MobileSnapshot): boolean {
 export function clearSnapshot(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
     localStorage.removeItem(PREFS_KEY);
+    localStorage.removeItem(LEGACY_PREFS_KEY);
   } catch (error) {
     console.warn('Nie udało się usunąć danych z urządzenia:', error);
   }
@@ -108,7 +116,7 @@ export function clearSnapshot(): void {
 /** Wczytuje ustawienia aplikacji mobilnej. */
 export function loadPrefs(): MobilePrefs {
   try {
-    const raw = localStorage.getItem(PREFS_KEY);
+    const raw = localStorage.getItem(PREFS_KEY) || localStorage.getItem(LEGACY_PREFS_KEY);
     if (!raw) return { ...DEFAULT_PREFS };
     const parsed = JSON.parse(raw) as Partial<MobilePrefs>;
     return { ...DEFAULT_PREFS, ...parsed };
@@ -135,12 +143,12 @@ function latestRevisionTimestamp(revisions: ScheduleRevision[]): string | undefi
   return new Date(Math.max(...timestamps)).toISOString();
 }
 
-/** Buduje zrzut ekranu z treści pliku .mspdion. */
+/** Buduje zrzut ekranu z treści pliku grafiku. */
 export function snapshotFromFile(
   content: string,
   sourceName?: string,
 ): { snapshot?: MobileSnapshot; error?: string } {
-  const parsed = parseMspdionFile(content);
+  const parsed = parseScheduleFile(content);
   if (!parsed.success || !parsed.entries) {
     return { error: parsed.error || 'Nie udało się odczytać pliku grafiku.' };
   }
@@ -175,7 +183,7 @@ export function snapshotFromFile(
 
 /** Zrzut ekranu z obiektu pliku (używane w widoku podglądu desktopowego). */
 export function snapshotFromFileFormat(
-  payload: MspdionFileFormat,
+  payload: ScheduleFileFormat,
   sourceName?: string,
 ): MobileSnapshot {
   return {

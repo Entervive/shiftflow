@@ -53,7 +53,7 @@ export const ScheduleGrid: React.FC<ScheduleGridProps> = ({
     config.endHour,
     config.intervalMinutes,
   );
-  const summary = calculateSummaryHours(entries);
+  const summary = calculateSummaryHours(entries, config.industryPreset || "general");
   const dayWork = calculateDayWorkSchedule(entries, config.customWorkHours);
 
   // Group entries by day for fast lookup

@@ -17,7 +17,7 @@ import {
 } from './mobileDates';
 
 /**
- * Generator plików kalendarza ICS (RFC 5545) dla grafiku MSPDION.
+ * Generator plików kalendarza ICS (RFC 5545) dla grafiku ShiftFlow.
  *
  * Czasy zapisujemy jako „floating local time" (bez TZID i bez bloku VTIMEZONE).
  * Dzięki temu plik poprawnie otwiera Google Calendar, Apple Calendar i Outlook
@@ -162,7 +162,7 @@ function buildUid(entry: ScheduleEntry, occurrenceIso?: string): string {
     .map((part) => part.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''))
     .filter(Boolean);
 
-  return `${parts.join('-')}@mspdion.pl`;
+  return `${parts.join('-')}@shiftflow.app`;
 }
 
 /**
@@ -263,9 +263,9 @@ export function buildIcsCalendar(options: IcsBuildOptions): BuiltCalendar {
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     // PRODID identyfikuuje generator w katalogach kalendarza.
-    property('PRODID', '-//MSPDION//Generator grafikow//PL'),
+    property('PRODID', '-//ShiftFlow//Schedule Generator//PL'),
     'CALSCALE:GREGORIAN',
-    property('X-WR-CALNAME', escapeIcsText(config.title || 'Grafik MSPDION')),
+    property('X-WR-CALNAME', escapeIcsText(config.title || config.companyName || 'Grafik ShiftFlow')),
     'METHOD:PUBLISH',
   ];
 
@@ -313,7 +313,7 @@ export function buildIcsCalendar(options: IcsBuildOptions): BuiltCalendar {
 
   const eventCount = datedEntries.length + patternEntries.length;
   const fileBaseName = options.fileBaseName
-    ? safeFilePart(options.fileBaseName, 'grafik-mspdion')
+    ? safeFilePart(options.fileBaseName, 'grafik-shiftflow')
     : buildFileBaseName(config, range.fromIso);
 
   return {
@@ -364,7 +364,7 @@ function buildEventLines(
         escapeIcsText(`Za ${reminderMinutes} min: ${buildEventSummary(entry)} (${getDayLabel(entry.day)})`),
       ),
       property('TRIGGER', `-PT${reminderMinutes}M`),
-      property('X-MSPDION-UID', buildUid(entry, isValidIsoDate(entry.date) ? undefined : occurrenceIso)),
+      property('X-SHIFTFLOW-UID', buildUid(entry, isValidIsoDate(entry.date) ? undefined : occurrenceIso)),
       'END:VALARM',
     );
   }

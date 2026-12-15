@@ -1,6 +1,6 @@
 {
-  "name": "Generator grafików dla MSPDION",
-  "description": "Profesjonalny system tworzenia i zarządzania grafikami zajęć dla MSPDION z obsługą etatu, zlecenia, źródeł finansowania, instytucji oraz drukiem i eksportem Excel.",
+  "name": "ShiftFlow",
+  "description": "Uniwersalna aplikacja desktopowa, webowa (PWA) i mobilna dla firm do tworzenia, udostępniania i pobierania grafików pracy — z eksportem PDF, iCalendar (.ics) i trybem offline.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

@@ -81,7 +81,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onToggleChangeLog,
   onOpenRodo,
 }) => {
-  const summary = calculateSummaryHours(entries);
+  const summary = calculateSummaryHours(entries, config.industryPreset || "general");
   const [showExportMenu, setShowExportMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -141,7 +141,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
           <div className="min-w-0">
             <h1 className="text-sm sm:text-base font-bold text-zinc-900 leading-tight truncate">
-              Generator grafików MSPDION
+              {config.companyName?.trim()
+                ? `${config.companyName.trim()} — ShiftFlow`
+                : "ShiftFlow"}
             </h1>
             <p className="text-[11px] sm:text-xs text-zinc-500 mt-0.5 truncate">
               <span>
@@ -236,7 +238,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               {showExportMenu && (
                 <div className="absolute right-0 mt-1 w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-50 py-1.5 animate-in fade-in slide-in-from-top-1 text-xs">
                   <div className="px-3 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-                    Plik grafiku (.mspdion)
+                    Plik grafiku (.shiftflow)
                   </div>
 
                   {!readOnly && onSaveFile && (
@@ -275,7 +277,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                       <Upload className="w-4 h-4 text-zinc-600 shrink-0 mt-0.5" />
                       <div>
                         <strong className="block text-zinc-900">
-                          Importuj grafik (.mspdion)
+                          Importuj grafik (.shiftflow)
                         </strong>
                         <span className="text-[11px] text-zinc-500">
                           Wczytaj plik z komputera
@@ -294,7 +296,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     <Download className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                     <div>
                       <strong className="block text-zinc-900">
-                        Zapisz plik (.mspdion)
+                        Zapisz plik (.shiftflow)
                       </strong>
                       <span className="text-[11px] text-zinc-500">
                         Format do edycji i archiwum

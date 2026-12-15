@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "Uprawnienia aplikacji mobilnej pracownika: odczyt pliku .mspdion, powiadomienia i otwarcie pliku kalendarza.",
+  "description": "Uprawnienia aplikacji mobilnej pracownika: odczyt pliku grafiku, powiadomienia i otwarcie pliku kalendarza.",
   "platforms": [
     "android",
     "iOS"

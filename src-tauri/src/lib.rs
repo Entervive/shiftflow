@@ -242,7 +242,7 @@ fn print_pdf(app: tauri::AppHandle, bytes: Vec<u8>) -> Result<String, String> {
                     .duration_since(UNIX_EPOCH)
                     .map(|d| d.as_millis())
                     .unwrap_or(0);
-                let temp_path = std::env::temp_dir().join(format!("grafik_mspdion_print_{stamp}.pdf"));
+                let temp_path = std::env::temp_dir().join(format!("shiftflow_print_{stamp}.pdf"));
                 fs::write(&temp_path, &bytes_clone).map_err(|error| error.to_string())?;
                 let _ = std::process::Command::new("open").arg(&temp_path).spawn();
 
@@ -316,21 +316,22 @@ fn read_file(path: String) -> Result<String, String> {
 }
 
 #[derive(serde::Serialize)]
-struct MspdionFileInfo {
+struct ScheduleFileInfo {
     name: String,
     path: String,
     content: String,
     last_modified: u64,
 }
 
-/// Zwraca listę plików .mspdion w wybranym folderze (wersja natywna macOS).
+/// Zwraca listę plików grafiku (.shiftflow, .grafik, .mspdion) w wybranym folderze.
 #[tauri::command]
-fn list_mspdion_files(path: String) -> Result<Vec<MspdionFileInfo>, String> {
+fn list_schedule_files(path: String) -> Result<Vec<ScheduleFileInfo>, String> {
     let mut out = Vec::new();
     let read_dir = fs::read_dir(normalize_path(&path)).map_err(|error| error.to_string())?;
     for entry in read_dir.flatten() {
         let file_name = entry.file_name().to_string_lossy().to_string();
-        if !file_name.to_lowercase().ends_with(".mspdion") {
+        let lower = file_name.to_lowercase();
+        if !lower.ends_with(".shiftflow") && !lower.ends_with(".grafik") && !lower.ends_with(".mspdion") {
             continue;
         }
         let metadata = match entry.metadata() {
@@ -350,7 +351,7 @@ fn list_mspdion_files(path: String) -> Result<Vec<MspdionFileInfo>, String> {
             .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
             .map(|duration| duration.as_millis() as u64)
             .unwrap_or(0);
-        out.push(MspdionFileInfo {
+        out.push(ScheduleFileInfo {
             name: file_name,
             path: entry.path().to_string_lossy().to_string(),
             content,
@@ -358,6 +359,11 @@ fn list_mspdion_files(path: String) -> Result<Vec<MspdionFileInfo>, String> {
         });
     }
     Ok(out)
+}
+
+#[tauri::command]
+fn list_mspdion_files(path: String) -> Result<Vec<ScheduleFileInfo>, String> {
+    list_schedule_files(path)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -373,6 +379,7 @@ pub fn run() {
     .invoke_handler(tauri::generate_handler![
         write_file,
         read_file,
+        list_schedule_files,
         list_mspdion_files,
         print_pdf
     ])
@@ -436,7 +443,7 @@ mod tests {
     #[test]
     fn zapis_tworzy_brakujacy_katalog() {
         // ENOENT pojawiał się także wtedy, gdy wskazany katalog nie istniał.
-        let base = std::env::temp_dir().join(format!("mspdion-test-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("shiftflow-test-{}", std::process::id()));
         let nested = base.join("nowy/folder/grafik.ics");
 
         write_file(
@@ -451,9 +458,9 @@ mod tests {
 
     #[test]
     fn zapis_akceptuje_adres_url_ios() {
-        let base = std::env::temp_dir().join(format!("mspdion-test-url-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("shiftflow-test-url-{}", std::process::id()));
         std::fs::create_dir_all(&base).unwrap();
-        let target = base.join("grafik MSPDION.ics");
+        let target = base.join("grafik ShiftFlow.ics");
         let as_url = format!("file://{}", target.to_string_lossy().replace(' ', "%20"));
 
         write_file(as_url, b"test".to_vec()).expect("zapis przez file:// musi dzialac");

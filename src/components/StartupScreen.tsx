@@ -11,8 +11,9 @@ import {
   X,
   Search,
 } from "lucide-react";
-import { parseMspdionFile } from "../utils/mspdionFormat";
-import { isTauri, listMspdionFilesNative } from "../utils/tauriBridge";
+import { parseScheduleFile } from "../utils/scheduleFormat";
+import { isScheduleFileName } from "../utils/nativeBridge";
+import { isTauri, listScheduleFilesNative } from "../utils/tauriBridge";
 import { ScheduleConfig, ScheduleEntry } from "../types";
 
 export interface WorkspaceFile {
@@ -54,11 +55,14 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
   }) => {
   const [folderView, setFolderView] = useState(initialFolderView);
   const [userName, setUserName] = useState(
-    () => localStorage.getItem("mspdion_user_name") || "",
+    () =>
+      localStorage.getItem("shiftflow_user_name") ||
+      localStorage.getItem("mspdion_user_name") ||
+      "",
   );
   const [files, setFiles] = useState<WorkspaceFile[]>(() => {
     try {
-      return JSON.parse(sessionStorage.getItem("mspdion_folder_files") || "[]");
+      return JSON.parse(sessionStorage.getItem("shiftflow_folder_files") || "[]");
     } catch {
       return [];
     }
@@ -85,15 +89,15 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
 
   const refreshDirectoryFiles = useCallback(async (dirPath?: string) => {
     if (!isTauri()) return;
-    const targetDir = dirPath || sessionStorage.getItem("mspdion_folder_dir_path");
+    const targetDir = dirPath || sessionStorage.getItem("shiftflow_folder_dir_path");
     if (!targetDir) return;
     try {
       setIsRefreshing(true);
-      const raw = await listMspdionFilesNative(targetDir);
+      const raw = await listScheduleFilesNative(targetDir);
       if (!raw) return;
       const loaded: WorkspaceFile[] = [];
       for (const item of raw) {
-        const parsed = parseMspdionFile(item.content);
+        const parsed = parseScheduleFile(item.content);
         if (!parsed.success || !parsed.entries) continue;
         loaded.push({
           file: new File([item.content], item.name, {
@@ -116,7 +120,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
       const sorted = loaded.sort((a, b) => a.name.localeCompare(b.name, "pl"));
       setFiles(sorted);
       sessionStorage.setItem(
-        "mspdion_folder_files",
+        "shiftflow_folder_files",
         JSON.stringify(
           sorted.map(({ file: _file, fileHandle: _handle, ...item }) => item),
         ),
@@ -130,7 +134,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
 
   const refreshFromStorage = useCallback(() => {
     try {
-      const stored = sessionStorage.getItem("mspdion_folder_files");
+      const stored = sessionStorage.getItem("shiftflow_folder_files");
       if (stored) {
         setFiles(JSON.parse(stored));
       }
@@ -155,7 +159,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
     const trimmed = userName.trim();
     if (trimmed) {
       setError(null);
-      localStorage.setItem("mspdion_user_name", trimmed);
+      localStorage.setItem("shiftflow_user_name", trimmed);
       onValid(trimmed);
       return;
     }
@@ -179,7 +183,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
       return;
     }
     setUserName(trimmed);
-    localStorage.setItem("mspdion_user_name", trimmed);
+    localStorage.setItem("shiftflow_user_name", trimmed);
     setError(null);
     const action = nameModal?.action;
     setNameModal(null);
@@ -194,9 +198,9 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
     const loaded: WorkspaceFile[] = [];
 
     for (const file of Array.from(selectedFiles)) {
-      if (!file.name.toLowerCase().endsWith(".mspdion")) continue;
+      if (!isScheduleFileName(file.name)) continue;
       try {
-        const parsed = parseMspdionFile(await file.text());
+        const parsed = parseScheduleFile(await file.text());
         if (!parsed.success || !parsed.entries) continue;
         loaded.push({
           file,
@@ -217,12 +221,12 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
     }
 
     if (loaded.length === 0) {
-      setError("Wybrany folder nie zawiera poprawnych plików .mspdion.");
+      setError("Wybrany folder nie zawiera poprawnych plików grafiku (.shiftflow / .mspdion).");
     }
     const sorted = loaded.sort((a, b) => a.name.localeCompare(b.name, "pl"));
     setFiles(sorted);
     sessionStorage.setItem(
-      "mspdion_folder_files",
+      "shiftflow_folder_files",
       JSON.stringify(
         sorted.map(({ file: _file, fileHandle: _handle, ...item }) => item),
       ),
@@ -230,11 +234,11 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
   };
 
   const chooseSingleFile = async (file: File | undefined) => {
-    if (!file || !file.name.toLowerCase().endsWith(".mspdion")) return;
+    if (!file || !isScheduleFileName(file.name)) return;
     const content = await file.text();
-    const parsed = parseMspdionFile(content);
+    const parsed = parseScheduleFile(content);
     if (!parsed.success || !parsed.entries) {
-      setError("Nie udało się odczytać tego pliku .mspdion.");
+      setError("Nie udało się odczytać tego pliku grafiku.");
       return;
     }
     onOpen(
@@ -266,7 +270,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
         title: "Wybierz folder z grafikami",
       });
       if (!directory || typeof directory !== "string") return;
-      sessionStorage.setItem("mspdion_folder_dir_path", directory);
+      sessionStorage.setItem("shiftflow_folder_dir_path", directory);
       await refreshDirectoryFiles(directory);
       setFolderView(true);
       return;
@@ -300,12 +304,12 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
     for await (const handle of directory.values()) {
       if (
         handle.kind !== "file" ||
-        !handle.name.toLowerCase().endsWith(".mspdion")
+        !isScheduleFileName(handle.name)
       )
         continue;
       const file = await handle.getFile();
       const content = await file.text();
-      const parsed = parseMspdionFile(content);
+      const parsed = parseScheduleFile(content);
       if (!parsed.success || !parsed.entries) continue;
       loaded.push({
         file,
@@ -325,7 +329,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
     const sorted = loaded.sort((a, b) => a.name.localeCompare(b.name, "pl"));
     setFiles(sorted);
     sessionStorage.setItem(
-      "mspdion_folder_files",
+      "shiftflow_folder_files",
       JSON.stringify(
         sorted.map(({ file: _file, fileHandle: _handle, ...item }) => item),
       ),
@@ -339,7 +343,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
       setError("Podaj imię i nazwisko użytkownika.");
       return false;
     }
-    localStorage.setItem("mspdion_user_name", trimmed);
+    localStorage.setItem("shiftflow_user_name", trimmed);
     return true;
   };
 
@@ -350,14 +354,14 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
         <div className="mb-8 rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-500">
-                MSPDION
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
+                ShiftFlow
               </p>
               <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-950">
-                Twoje grafiki
+                Twoje grafiki firmowe
               </h1>
               <p className="mt-1 text-sm text-zinc-600">
-                Zarządzaj harmonogramami pracy zespołu MSPDION.
+                Twórz, udostępniaj i pobieraj harmonogramy pracy dla swojej firmy.
               </p>
             </div>
 
@@ -387,7 +391,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
                     const val = event.target.value;
                     setUserName(val);
                     if (val.trim()) {
-                      localStorage.setItem("mspdion_user_name", val.trim());
+                      localStorage.setItem("shiftflow_user_name", val.trim());
                       setError(null);
                     }
                   }}
@@ -449,7 +453,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
               Pracuj na folderze
             </h2>
             <p className="mt-2 text-sm text-zinc-600">
-              Wybierz folder zawierający pliki `.mspdion` i otwórz jeden z nich.
+              Wybierz folder zawierający pliki grafiku (`.shiftflow`, `.mspdion`) i otwórz wybrany plan.
             </p>
           </button>
 
@@ -463,7 +467,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
             </p>
             <input
               type="file"
-              accept=".mspdion"
+              accept=".shiftflow,.grafik,.mspdion,.json"
               onChange={(event) => chooseSingleFile(event.target.files?.[0])}
               className="hidden"
             />
@@ -476,7 +480,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
               <div>
                 <h2 className="font-bold text-zinc-950">Folder grafików</h2>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Wybierz folder, aby wczytać jego pliki .mspdion.
+                  Wybierz folder, aby wczytać jego pliki grafiku.
                 </p>
               </div>
               <button
@@ -492,7 +496,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
               <input
                 type="file"
                 multiple
-                accept=".mspdion"
+                accept=".shiftflow,.grafik,.mspdion,.json"
                 onChange={(event) => chooseFolder(event.target.files)}
                 className="hidden"
                 {...folderInputProps}
@@ -507,7 +511,7 @@ export const StartupScreen: React.FC<StartupScreenProps> = ({
               <div>
                 <h2 className="font-bold text-zinc-950">Pliki w folderze</h2>
                 <p className="mt-0.5 text-xs text-zinc-500">
-                  {files.length} {files.length === 1 ? "plik" : "plików"} .mspdion
+                  {files.length} {files.length === 1 ? "plik grafiku" : "plików grafiku"}
                 </p>
               </div>
               <button

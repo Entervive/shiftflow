@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Grafik MSPDION",
-  "version": "0.1.0",
-  "identifier": "pl.mspdion.grafik",
+  "productName": "ShiftFlow",
+  "version": "1.0.0",
+  "identifier": "app.shiftflow.schedule",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:3000",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Grafik MSPDION",
+        "title": "ShiftFlow",
         "width": 1440,
         "height": 960,
         "minWidth": 1100,

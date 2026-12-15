@@ -19,10 +19,11 @@ import {
   SAMPLE_WOKRO_ENTRY,
 } from "./utils/scheduleUtils";
 import {
-  createMspdionContent,
-  exportToMspdionFile,
-  saveMspdionContent,
-} from "./utils/mspdionFormat";
+  createScheduleContent,
+  exportToScheduleFile,
+  parseScheduleFile,
+  saveScheduleContent,
+} from "./utils/scheduleFormat";
 import {
   exportFundingSourcesToPdf,
   printSchedule,
@@ -36,7 +37,6 @@ import {
   saveFileDirectNative,
   saveFileWithDialogNative,
 } from "./utils/tauriBridge";
-import { parseMspdionFile } from "./utils/mspdionFormat";
 import { ImportModal } from "./components/ImportModal";
 import { StartupScreen, WorkspaceFile } from "./components/StartupScreen";
 import { RodoInfoModal } from "./components/RodoInfoModal";
@@ -46,7 +46,7 @@ import { AlertTriangle, CheckCircle2, UserRound, X } from "lucide-react";
 
 export default function App() {
   const [showStartup, setShowStartup] = useState(
-    () => sessionStorage.getItem("mspdion_workspace_open") !== "true",
+    () => sessionStorage.getItem("shiftflow_workspace_open") !== "true",
   );
   const [readOnly, setReadOnly] = useState(false);
   // Funkcje AI (skaner obrazu) są na ten moment wyłączone — backend AI zostanie
@@ -89,7 +89,7 @@ export default function App() {
   // Czy istnieje zapisany wcześniej folder grafików, aby móc do niego wrócić.
   const hasFolderFiles = (() => {
     try {
-      return !!sessionStorage.getItem("mspdion_folder_files");
+      return !!sessionStorage.getItem("shiftflow_folder_files");
     } catch {
       return false;
     }
@@ -117,7 +117,10 @@ export default function App() {
     isError?: boolean;
   } | null>(null);
   const [currentAuthor, setCurrentAuthor] = useState<string>(
-    () => localStorage.getItem("mspdion_user_name") || "",
+    () =>
+      localStorage.getItem("shiftflow_user_name") ||
+      localStorage.getItem("mspdion_user_name") ||
+      "",
   );
   const [isAuthorModalOpen, setIsAuthorModalOpen] = useState(false);
   const [authorInput, setAuthorInput] = useState("");
@@ -133,9 +136,12 @@ export default function App() {
     }, 4000);
   }, []);
 
-  /** Autor wpisujący zmiany — z localStorage, bo to on podpisuje plik .mspdion. */
+  /** Autor wpisujący zmiany — z localStorage, bo to on podpisuje plik grafiku. */
   const getAuthor = () =>
-    localStorage.getItem("mspdion_user_name") || currentAuthor || "Nie podano";
+    localStorage.getItem("shiftflow_user_name") ||
+    localStorage.getItem("mspdion_user_name") ||
+    currentAuthor ||
+    "Nie podano";
 
   const appendChangeLog = (
     action: RevisionAction,
@@ -178,13 +184,16 @@ export default function App() {
 
   const openWorkspace = (userName: string) => {
     if (userName.trim()) {
-      localStorage.setItem("mspdion_user_name", userName.trim());
+      localStorage.setItem("shiftflow_user_name", userName.trim());
       setCurrentAuthor(userName.trim());
     } else {
-      const stored = localStorage.getItem("mspdion_user_name") || "";
+      const stored =
+        localStorage.getItem("shiftflow_user_name") ||
+        localStorage.getItem("mspdion_user_name") ||
+        "";
       setCurrentAuthor(stored);
     }
-    sessionStorage.setItem("mspdion_workspace_open", "true");
+    sessionStorage.setItem("shiftflow_workspace_open", "true");
     setShowStartup(false);
     setBackToFolder(false);
   };
@@ -215,7 +224,7 @@ export default function App() {
       try {
         const freshContent = await readFileNative(file.path);
         if (freshContent) {
-          const parsed = parseMspdionFile(freshContent);
+          const parsed = parseScheduleFile(freshContent);
           if (parsed.success && parsed.entries) {
             activeFile = {
               ...file,
@@ -240,7 +249,7 @@ export default function App() {
         if (handle?.getFile) {
           const diskFile = await handle.getFile();
           const diskContent = await diskFile.text();
-          const parsed = parseMspdionFile(diskContent);
+          const parsed = parseScheduleFile(diskContent);
           if (parsed.success && parsed.entries) {
             activeFile = {
               ...file,
@@ -294,7 +303,7 @@ export default function App() {
     if (showStartup) return;
     const autosave = window.setTimeout(() => {
       localStorage.setItem(
-        "mspdion_autosave",
+        "shiftflow_autosave",
         JSON.stringify({ config, entries, savedAt: new Date().toISOString() }),
       );
     }, 800);
@@ -302,7 +311,7 @@ export default function App() {
   }, [config, entries, showStartup]);
 
   /**
-   * Główna funkcja zapisu grafiku (.mspdion)
+   * Główna funkcja zapisu grafiku (.shiftflow)
    * Obsługuje środowisko natywne Tauri (bezpośredni zapis do pliku na dysku lub okno dialogowe),
    * Web File System Access API oraz pobieranie pliku w przeglądarce.
    */
@@ -333,7 +342,7 @@ export default function App() {
         (() => {
           try {
             return JSON.parse(
-              sessionStorage.getItem("mspdion_publish_count") || "0",
+              sessionStorage.getItem("shiftflow_publish_count") || "0",
             ) as number;
           } catch {
             return 0;
@@ -341,7 +350,7 @@ export default function App() {
         })(),
       ) || 0) + 1;
     try {
-      sessionStorage.setItem("mspdion_publish_count", String(publishCount));
+      sessionStorage.setItem("shiftflow_publish_count", String(publishCount));
     } catch (error) {
       console.warn("Nie udało się zapisać licznika wersji:", error);
     }
@@ -353,14 +362,14 @@ export default function App() {
       publishCount,
       revisions: nextHistory,
     };
-    const content = createMspdionContent(config, entries, metadata);
+    const content = createScheduleContent(config, entries, metadata);
 
     const updateFolderCache = (
       savedFilePath?: string | null,
       savedFileName?: string | null,
     ) => {
       try {
-        const stored = sessionStorage.getItem("mspdion_folder_files");
+        const stored = sessionStorage.getItem("shiftflow_folder_files");
         if (stored) {
           const list: WorkspaceFile[] = JSON.parse(stored);
           const targetPath = savedFilePath || workspaceFilePath;
@@ -373,7 +382,7 @@ export default function App() {
           const updatedItem: WorkspaceFile = {
             name:
               targetName ||
-              (targetPath ? targetPath.split("/").pop()! : "grafik.mspdion"),
+              (targetPath ? targetPath.split("/").pop()! : "grafik.shiftflow"),
             path: targetPath || undefined,
             title: config.title || "Bez tytułu",
             employeeName: config.employeeName || "Nie podano",
@@ -390,7 +399,7 @@ export default function App() {
           } else if (targetName) {
             list.unshift(updatedItem);
           }
-          sessionStorage.setItem("mspdion_folder_files", JSON.stringify(list));
+          sessionStorage.setItem("shiftflow_folder_files", JSON.stringify(list));
         }
       } catch (e) {
         console.warn("Błąd aktualizacji pamięci podręcznej folderu:", e);
@@ -408,7 +417,7 @@ export default function App() {
           if (success) {
             updateFolderCache(workspaceFilePath, workspaceFileName);
             showSaveToast(
-              `Zapisano zmiany w pliku: ${workspaceFileName || "grafik.mspdion"}`,
+              `Zapisano zmiany w pliku: ${workspaceFileName || "grafik.shiftflow"}`,
             );
             return;
           }
@@ -417,12 +426,12 @@ export default function App() {
         // Nowy grafik bez przypisanej ścieżki -> natywne okno zapisu
         const defaultName =
           workspaceFileName ||
-          `Grafik_${config.employeeName ? config.employeeName.trim().replace(/\s+/g, "_") : "MSPDION"}_${new Date().toISOString().slice(0, 10)}.mspdion`;
+          `ShiftFlow_${config.employeeName ? config.employeeName.trim().replace(/\s+/g, "_") : "Firma"}_${new Date().toISOString().slice(0, 10)}.shiftflow`;
         const res = await saveFileWithDialogNative(
           defaultName,
           content,
-          "Grafik MSPDION",
-          "mspdion",
+          "Grafik ShiftFlow",
+          "shiftflow",
         );
         if (res.success && res.filePath) {
           const fileName =
@@ -469,7 +478,7 @@ export default function App() {
         await writable.close();
         updateFolderCache(null, workspaceFileName);
         showSaveToast(
-          `Zapisano zmiany w: ${workspaceFileName || "grafik.mspdion"}`,
+          `Zapisano zmiany w: ${workspaceFileName || "grafik.shiftflow"}`,
         );
       } catch (error) {
         console.error("Nie udało się zapisać pliku przez FileHandle:", error);
@@ -481,8 +490,8 @@ export default function App() {
     // 3. Przeglądarka Web fallback (showSaveFilePicker lub eksport do pliku)
     const defaultName =
       workspaceFileName ||
-      `Grafik_${config.employeeName ? config.employeeName.trim().replace(/\s+/g, "_") : "MSPDION"}_${new Date().toISOString().slice(0, 10)}.mspdion`;
-    const result = await saveMspdionContent(content, defaultName);
+      `ShiftFlow_${config.employeeName ? config.employeeName.trim().replace(/\s+/g, "_") : "Firma"}_${new Date().toISOString().slice(0, 10)}.shiftflow`;
+    const result = await saveScheduleContent(content, defaultName);
     if (result.success) {
       if (result.fileHandle) {
         setWorkspaceFileHandle(result.fileHandle);
@@ -493,7 +502,7 @@ export default function App() {
       }
       showSaveToast(`Zapisano plik: ${defaultName}`);
     } else {
-      exportToMspdionFile(config, entries, defaultName, metadata);
+      exportToScheduleFile(config, entries, defaultName, metadata);
       updateFolderCache(null, defaultName);
       showSaveToast(`Pobrano plik: ${defaultName}`);
     }
@@ -861,15 +870,15 @@ export default function App() {
   };
 
   const handleBackToStart = () => {
-    sessionStorage.removeItem("mspdion_workspace_open");
+    sessionStorage.removeItem("shiftflow_workspace_open");
     setBackToFolder(false);
     setShowStartup(true);
   };
 
-  // Powrót do widoku folderu (listy plików .mspdion), a nie do ekranu startowego.
+  // Powrót do widoku folderu (listy plików grafiku), a nie do ekranu startowego.
   // Przydatne, gdy użytkownik otworzył plik z folderu i chce powrócić do listy.
   const handleBackToFolder = () => {
-    sessionStorage.removeItem("mspdion_workspace_open");
+    sessionStorage.removeItem("shiftflow_workspace_open");
     setBackToFolder(true);
     setShowStartup(true);
   };
@@ -880,7 +889,7 @@ export default function App() {
     setShowStartup(true);
     setConfig(INITIAL_CONFIG);
     setEntries(INITIAL_ENTRIES);
-    sessionStorage.removeItem("mspdion_workspace_open");
+    sessionStorage.removeItem("shiftflow_workspace_open");
     window.location.reload();
   };
 
@@ -915,7 +924,10 @@ export default function App() {
             entries,
             revisions: revisionHistory,
             lastModifiedBy:
-              localStorage.getItem("mspdion_user_name") || currentAuthor || undefined,
+              localStorage.getItem("shiftflow_user_name") ||
+              localStorage.getItem("mspdion_user_name") ||
+              currentAuthor ||
+              undefined,
             sourceName: workspaceFileName ?? undefined,
             savedAt: new Date().toISOString(),
           }}
@@ -939,7 +951,7 @@ export default function App() {
         onUndo={handleUndo}
         onOpenConfigModal={() => setIsConfigModalOpen(true)}
         onSaveFile={handleSaveFile}
-        onExportMspdion={() => exportToMspdionFile(config, entries)}
+        onExportMspdion={() => exportToScheduleFile(config, entries)}
         onExportSchedulePdf={handleExportSchedulePdf}
         onExportFundingPdf={handleExportFundingPdf}
         onExportIcs={handleExportIcs}
@@ -1025,7 +1037,7 @@ export default function App() {
           {/* Panel koordynatora / instytucji i finansowania (ukryty z grafiku, dostępny na życzenie) */}
           {showCoordinatorPanel && (
             <div className="pt-2">
-              <CreatorDashboard entries={entries} />
+              <CreatorDashboard entries={entries} config={config} />
             </div>
           )}
         </div>
@@ -1140,7 +1152,7 @@ export default function App() {
                 e.preventDefault();
                 const trimmed = authorInput.trim();
                 if (!trimmed) return;
-                localStorage.setItem("mspdion_user_name", trimmed);
+                localStorage.setItem("shiftflow_user_name", trimmed);
                 setCurrentAuthor(trimmed);
                 setIsAuthorModalOpen(false);
                 showSaveToast(`Zaktualizowano autora: ${trimmed}`);
@@ -1162,7 +1174,7 @@ export default function App() {
                 />
                 <p className="text-[11px] text-zinc-500 mt-1">
                   Dane te zostaną zapisane lokalnie w pamięci programu oraz
-                  dołączone do każdej rewizji pliku .mspdion.
+                  dołączone do każdej rewizji pliku grafiku.
                 </p>
               </div>
 

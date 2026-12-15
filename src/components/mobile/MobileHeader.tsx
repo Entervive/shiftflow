@@ -120,7 +120,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
                 {year}
               </span>
             )}
-            {!year && <span className="truncate">{config.title?.trim() || "Grafik MSPDION"}</span>}
+            {!year && <span className="truncate">{config.title?.trim() || config.companyName?.trim() || "ShiftFlow"}</span>}
           </p>
         </div>
 

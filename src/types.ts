@@ -11,6 +11,10 @@ export const DAYS_OF_WEEK: { id: DayOfWeek; label: string; short: string; colSta
 export type OrderType = 'etat' | 'zlecenie' | 'inne';
 
 export type FundingType =
+  | 'BUDGET_MAIN'
+  | 'PROJECT_EXT'
+  | 'CLIENT_DIRECT'
+  | 'INTERNAL'
   | 'PFRON'
   | 'DZIENNY'
   | 'PA'
@@ -20,58 +24,144 @@ export type FundingType =
   | 'LEPSZE_JUTRO_II'
   | 'KOLEJNY_KROK'
   | 'KSZTALCENIE_SPECJALNE'
-  | 'inne';
+  | 'inne'
+  | (string & {});
 
-export type InstitutionType = 'Szkoła' | 'Przedszkole' | 'OWI' | 'inne';
+export type InstitutionType =
+  | 'Dział operacyjny'
+  | 'Dział sprzedaży'
+  | 'Administracja'
+  | 'Obsługa klienta'
+  | 'Szkoła'
+  | 'Przedszkole'
+  | 'OWI'
+  | 'inne'
+  | (string & {});
+
+export type IndustryPresetId = 'general' | 'services' | 'education';
+
+export interface IndustryPreset {
+  id: IndustryPresetId;
+  label: string;
+  description: string;
+  classTypes: string[];
+  taskTypes: string[];
+  orderNames: string[];
+  locations: string[];
+  institutions: { id: string; label: string }[];
+  fundingOptions: { id: string; label: string; badgeColor: string }[];
+}
+
+export const INDUSTRY_PRESETS: Record<IndustryPresetId, IndustryPreset> = {
+  general: {
+    id: 'general',
+    label: 'Firma ogólna',
+    description: 'Uniwersalne zmiany, działy i projekty dla większości firm.',
+    classTypes: ['Biuro', 'Zdalnie', 'Teren', 'Magazyn', 'Obsługa klienta'],
+    taskTypes: [
+      'Zmiana podstawowa',
+      'Dyżur',
+      'Projekt / Zlecenie',
+      'Spotkanie zespołu',
+      'Szkolenie',
+      'Wsparcie operacyjne',
+    ],
+    orderNames: ['Umowa standardowa', 'Projekt A', 'Projekt B', 'Zlecenie zewnętrzne', 'Nadgodziny'],
+    locations: ['Siedziba główna', 'Oddział II', 'Praca zdalna', 'U klienta'],
+    institutions: [
+      { id: 'Dział operacyjny', label: 'Dział operacyjny' },
+      { id: 'Dział sprzedaży', label: 'Dział sprzedaży' },
+      { id: 'Administracja', label: 'Administracja' },
+      { id: 'inne', label: 'Inne' },
+    ],
+    fundingOptions: [
+      { id: 'BUDGET_MAIN', label: 'Budżet główny', badgeColor: 'bg-blue-100 text-blue-800 border-blue-200' },
+      { id: 'PROJECT_EXT', label: 'Projekt zewnętrzny', badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+      { id: 'CLIENT_DIRECT', label: 'Rozliczenie klient', badgeColor: 'bg-purple-100 text-purple-800 border-purple-200' },
+      { id: 'INTERNAL', label: 'Koszty wewnętrzne', badgeColor: 'bg-amber-100 text-amber-800 border-amber-200' },
+      { id: 'inne', label: 'Inne', badgeColor: 'bg-zinc-100 text-zinc-800 border-zinc-200' },
+    ],
+  },
+  services: {
+    id: 'services',
+    label: 'Usługi / Retail / Gastronomia',
+    description: 'Zmiany stanowiskowe, obsługa klienta i lokalizacje.',
+    classTypes: ['Sala / Punkt', 'Recepcja', 'Zaplecze', 'Wyjazd / Serwis'],
+    taskTypes: [
+      'Zmiana poranna',
+      'Zmiana popołudniowa',
+      'Zmiana weekendowa',
+      'Obsługa klienta',
+      'Inwentaryzacja',
+      'Szkolenie BHP / Wdrożenie',
+    ],
+    orderNames: ['Zmiana standardowa', 'Zastępstwo', 'Zlecenie weekendowe', 'Event / Akcja'],
+    locations: ['Punkt A', 'Punkt B', 'Centrala', 'Teren'],
+    institutions: [
+      { id: 'Obsługa klienta', label: 'Obsługa klienta' },
+      { id: 'Dział operacyjny', label: 'Logistyka / Zaplecze' },
+      { id: 'Administracja', label: 'Administracja' },
+      { id: 'inne', label: 'Inne' },
+    ],
+    fundingOptions: [
+      { id: 'BUDGET_MAIN', label: 'Budżet punktu', badgeColor: 'bg-blue-100 text-blue-800 border-blue-200' },
+      { id: 'CLIENT_DIRECT', label: 'Usługa płatna', badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+      { id: 'PROJECT_EXT', label: 'Kampania / Event', badgeColor: 'bg-purple-100 text-purple-800 border-purple-200' },
+      { id: 'inne', label: 'Inne', badgeColor: 'bg-zinc-100 text-zinc-800 border-zinc-200' },
+    ],
+  },
+  education: {
+    id: 'education',
+    label: 'Edukacja / Terapia / Placówki',
+    description: 'Zajęcia specjalistyczne, placówki i źródła finansowania.',
+    classTypes: ['przedszkole', 'szkoła', 'OWI', 'Autystyczna'],
+    taskTypes: [
+      't. psychologiczna',
+      't. pedagogiczna',
+      't. logopedyczna',
+      't. ruchem',
+      'muzykoterapia',
+      'hipoterapia',
+      'grupa rodzic z dzieckiem',
+      'grupowe zajęcia ogólnorozwijające',
+    ],
+    orderNames: ['Lepsze Jutro', 'WOKRO', 'Autystyczna', 'Dzienny', 'WWRD'],
+    locations: ['Placówka główna', 'Filia', 'Sala terapeutyczna'],
+    institutions: [
+      { id: 'Szkoła', label: 'Szkoła' },
+      { id: 'Przedszkole', label: 'Przedszkole' },
+      { id: 'OWI', label: 'OWI' },
+      { id: 'inne', label: 'Inne' },
+    ],
+    fundingOptions: [
+      { id: 'PFRON', label: 'PFRON', badgeColor: 'bg-blue-100 text-blue-800 border-blue-200' },
+      { id: 'DZIENNY', label: 'DZIENNY', badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+      { id: 'PA', label: 'PA', badgeColor: 'bg-purple-100 text-purple-800 border-purple-200' },
+      { id: 'WWRD', label: 'WWRD', badgeColor: 'bg-amber-100 text-amber-800 border-amber-200' },
+      { id: 'WOKRO', label: 'WOKRO', badgeColor: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
+      { id: 'ODPLATNA', label: 'ODPŁATNA', badgeColor: 'bg-rose-100 text-rose-800 border-rose-200' },
+      { id: 'LEPSZE_JUTRO_II', label: 'Lepsze jutro II', badgeColor: 'bg-teal-100 text-teal-800 border-teal-200' },
+      { id: 'KOLEJNY_KROK', label: 'Kolejny krok', badgeColor: 'bg-lime-100 text-lime-800 border-lime-200' },
+      { id: 'KSZTALCENIE_SPECJALNE', label: 'Kształcenie specjalne', badgeColor: 'bg-orange-100 text-orange-800 border-orange-200' },
+      { id: 'inne', label: 'Inne', badgeColor: 'bg-zinc-100 text-zinc-800 border-zinc-200' },
+    ],
+  },
+};
 
 export const FUNDING_OPTIONS: { id: FundingType; label: string; badgeColor: string }[] = [
-  { id: 'PFRON', label: 'PFRON', badgeColor: 'bg-blue-100 text-blue-800 border-blue-200' },
-  { id: 'DZIENNY', label: 'DZIENNY', badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  { id: 'PA', label: 'PA', badgeColor: 'bg-purple-100 text-purple-800 border-purple-200' },
-  { id: 'WWRD', label: 'WWRD', badgeColor: 'bg-amber-100 text-amber-800 border-amber-200' },
-  { id: 'WOKRO', label: 'WOKRO', badgeColor: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
-  { id: 'ODPLATNA', label: 'ODPŁATNA', badgeColor: 'bg-rose-100 text-rose-800 border-rose-200' },
-  { id: 'LEPSZE_JUTRO_II', label: 'Lepsze jutro II', badgeColor: 'bg-teal-100 text-teal-800 border-teal-200' },
-  { id: 'KOLEJNY_KROK', label: 'Kolejny krok', badgeColor: 'bg-lime-100 text-lime-800 border-lime-200' },
-  { id: 'KSZTALCENIE_SPECJALNE', label: 'Kształcenie specjalne', badgeColor: 'bg-orange-100 text-orange-800 border-orange-200' },
-  { id: 'inne', label: 'Inne', badgeColor: 'bg-zinc-100 text-zinc-800 border-zinc-200' },
+  ...INDUSTRY_PRESETS.general.fundingOptions.filter((o) => o.id !== 'inne'),
+  ...INDUSTRY_PRESETS.education.fundingOptions,
 ];
 
-export const INSTITUTION_OPTIONS: { id: InstitutionType; label: string }[] = [
-  { id: 'Szkoła', label: 'Szkoła' },
-  { id: 'Przedszkole', label: 'Przedszkole' },
-  { id: 'OWI', label: 'OWI' },
-  { id: 'inne', label: 'Inne' },
-];
+export const INSTITUTION_OPTIONS: { id: InstitutionType; label: string }[] =
+  INDUSTRY_PRESETS.general.institutions;
 
-// "Typ zajęć" – opcje domyślne (pole 4 w modalu)
-export const CLASS_TYPE_OPTIONS: string[] = [
-  'przedszkole',
-  'szkoła',
-  'OWI',
-  'Autystyczna',
-];
+// Domyślne opcje dla trybu uniwersalnego firmy
+export const CLASS_TYPE_OPTIONS: string[] = INDUSTRY_PRESETS.general.classTypes;
 
-// "Rodzaj zajęć" – opcje domyślne (pole 6 w modalu)
-export const THERAPY_OPTIONS: string[] = [
-  't. psychologiczna',
-  't. pedagogiczna',
-  't. logopedyczna',
-  't. ruchem',
-  'muzykoterapia',
-  'hipoterapia',
-  'grupa rodzic z dzieckiem',
-  'grupowe zajęcia ogólnorozwijające',
-];
+export const THERAPY_OPTIONS: string[] = INDUSTRY_PRESETS.general.taskTypes;
 
-// "Forma rozliczenia – zlecenie" – opcje domyślne nazwy zlecenia (pole 7 w modalu)
-export const ORDER_NAME_OPTIONS: string[] = [
-  'Lepsze Jutro',
-  'WOKRO',
-  'Autystyczna',
-  'Dzienny',
-  'WWRD',
-];
+export const ORDER_NAME_OPTIONS: string[] = INDUSTRY_PRESETS.general.orderNames;
 
 export interface ScheduleEntry {
   id: string;
@@ -107,6 +197,8 @@ export interface DayWorkHours {
 
 export interface ScheduleConfig {
   title: string;
+  companyName?: string;
+  industryPreset?: IndustryPresetId;
   employeeName: string;
   validFrom: string;
   /**

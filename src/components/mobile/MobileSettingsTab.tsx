@@ -16,7 +16,7 @@ interface MobileSettingsTabProps {
   hasSchedule: boolean;
   savedAt?: string;
   sourceName?: string;
-  /** Wczytanie pliku .mspdion przez standardowy wybór pliku (działa wszędzie). */
+  /** Wczytanie pliku grafiku przez standardowy wybór pliku (działa wszędzie). */
   onImportFile: (file: File) => void;
   /** Selektor plików systemu (Android SAF / iOS Files). */
   onOpenNativePicker: () => void;
@@ -101,7 +101,7 @@ export const MobileSettingsTab: React.FC<MobileSettingsTabProps> = ({
             <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
               <BellOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               Powiadomienia są zablokowane w ustawieniach systemu — zmień to w
-              ustawieniach telefonu dla aplikacji Grafik MSPDION.
+              ustawieniach telefonu dla aplikacji ShiftFlow.
             </p>
           )}
 
@@ -193,7 +193,7 @@ export const MobileSettingsTab: React.FC<MobileSettingsTabProps> = ({
             className={BUTTON_ACCENT}
           >
             <Upload className="h-4 w-4" />
-            {isBusy ? "Wczytywanie…" : "Wczytaj plik .mspdion"}
+            {isBusy ? "Wczytywanie…" : "Wczytaj plik grafiku"}
           </button>
 
           {/* Selektor systemowy ma sens tylko w aplikacji zainstalowanej —
@@ -261,7 +261,7 @@ export const MobileSettingsTab: React.FC<MobileSettingsTabProps> = ({
 
       <p className="flex items-center justify-center gap-1.5 pt-1 text-[10px] font-medium text-zinc-400">
         <WifiOff className="h-3 w-3" />
-        Grafik MSPDION działa offline
+        ShiftFlow działa offline
       </p>
     </div>
   );

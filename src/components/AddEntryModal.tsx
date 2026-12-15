@@ -16,11 +16,7 @@ import {
   ScheduleEntry,
   FundingType,
   InstitutionType,
-  FUNDING_OPTIONS,
-  INSTITUTION_OPTIONS,
-  CLASS_TYPE_OPTIONS,
-  THERAPY_OPTIONS,
-  ORDER_NAME_OPTIONS,
+  INDUSTRY_PRESETS,
 } from "../types";
 import {
   buildAxisConflictMessage,
@@ -65,15 +61,22 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
   initialData,
   editId,
 }) => {
+  const preset = INDUSTRY_PRESETS[config.industryPreset || "general"] || INDUSTRY_PRESETS.general;
+  const classTypeOptions = preset.classTypes;
+  const taskTypeOptions = preset.taskTypes;
+  const orderNameOptions = preset.orderNames;
+  const fundingOptions = preset.fundingOptions;
+  const institutionOptions = preset.institutions;
+
   const [day, setDay] = useState<DayOfWeek>("poniedziałek");
   const [startTime, setStartTime] = useState<string>("08:00");
   const [endTime, setEndTime] = useState<string>("09:00");
-  const [subject, setSubject] = useState<string>(""); // imię i nazwisko dziecka
-  const [room, setRoom] = useState<string>("przedszkole");
-  const [location, setLocation] = useState<string>("Capitol");
-  const [therapy, setTherapy] = useState<string>("t. pedagogiczna");
-  const [orderType, setOrderType] = useState<OrderType>("zlecenie");
-  const [orderName, setOrderName] = useState<string>("zlec. Lepsze Jutro");
+  const [subject, setSubject] = useState<string>(""); // zadanie / zmiana / klient
+  const [room, setRoom] = useState<string>(classTypeOptions[0] || "Biuro");
+  const [location, setLocation] = useState<string>(preset.locations[0] || "");
+  const [therapy, setTherapy] = useState<string>(taskTypeOptions[0] || "Zmiana podstawowa");
+  const [orderType, setOrderType] = useState<OrderType>("etat");
+  const [orderName, setOrderName] = useState<string>("etat");
   const [funding, setFunding] = useState<FundingType[]>([]);
   const [customFunding, setCustomFunding] = useState<string>("");
   const [institution, setInstitution] = useState<InstitutionType | undefined>(
@@ -108,9 +111,9 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
         );
       }
       setSubject(initialData.subject || "");
-      setRoom(initialData.room || "przedszkole");
+      setRoom(initialData.room || classTypeOptions[0] || "");
       setLocation(initialData.location || "");
-      setTherapy(initialData.therapy || "t. pedagogiczna");
+      setTherapy(initialData.therapy || taskTypeOptions[0] || "");
       setOrderType(initialData.orderType || "etat");
       setOrderName(
         initialData.orderName ||
@@ -143,9 +146,9 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
           : config.endHour,
       );
       setSubject("");
-      setRoom("przedszkole");
+      setRoom(classTypeOptions[0] || "");
       setLocation("");
-      setTherapy("t. pedagogiczna");
+      setTherapy(taskTypeOptions[0] || "");
       setOrderType("etat");
       setOrderName("etat");
       setFunding([]);
@@ -156,17 +159,19 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
       setOneOffDate("");
     }
     setError(null);
-  }, [initialData, isOpen, config.startHour, config.endHour]);
+  }, [initialData, isOpen, config.startHour, config.endHour, config.industryPreset]);
 
   const handleFillSample = () => {
-    setSubject("Jan Kowalski");
-    setRoom("przedszkole");
-    setLocation("Capitol");
-    setTherapy("t. pedagogiczna");
+    setSubject("Obsługa projektu / zmiana");
+    setRoom(classTypeOptions[0] || "Biuro");
+    setLocation(preset.locations[0] || "Siedziba główna");
+    setTherapy(taskTypeOptions[0] || "Zmiana podstawowa");
     setOrderType("zlecenie");
-    setOrderName("zlec. Lepsze Jutro");
-    setFunding(["PFRON"]);
-    setInstitution("Szkoła");
+    setOrderName(`zlec. ${orderNameOptions[0] || "Projekt A"}`);
+    const firstFunding = fundingOptions.find((f) => f.id !== "inne")?.id;
+    setFunding(firstFunding ? [firstFunding] : []);
+    const firstInst = institutionOptions.find((i) => i.id !== "inne")?.id;
+    setInstitution(firstInst);
     setError(null);
   };
 
@@ -195,7 +200,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
     }
 
     if (!subject.trim()) {
-      setError('Pole "Czego dotyczy" jest wymagane (imię i nazwisko dziecka)');
+      setError('Pole "Czego dotyczy" jest wymagane (np. zmiana, zadanie, projekt lub klient)');
       return;
     }
 
@@ -496,11 +501,11 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
             </p>
           </div>
 
-          {/* 3. Czego dotyczy (imię i nazwisko dziecka) */}
+          {/* 3. Czego dotyczy */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600">
-                3. Czego dotyczy (imię i nazwisko dziecka)
+                3. Czego dotyczy (zmiana, projekt, klient)
               </label>
               <span className="text-xs text-zinc-400">
                 Główna scalona komórka
@@ -511,28 +516,28 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Wpisz imię i nazwisko dziecka, np. Jan Kowalski"
+              placeholder="np. Zmiana poranna, Projekt X lub Jan Kowalski"
               className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-lg text-sm font-bold text-zinc-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800"
               required
             />
           </div>
 
-          {/* 4. Sala i Lokalizacja */}
+          {/* 4. Miejsce / stanowisko i Lokalizacja */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
-                4. Typ zajęć
+                4. Miejsce / typ
               </label>
               <input
                 id="input-room"
                 type="text"
                 value={room}
                 onChange={(e) => setRoom(e.target.value)}
-                placeholder="Wpisz typ zajęć (lub wybierz punkt poniżej)"
+                placeholder="Wpisz miejsce lub wybierz opcję poniżej"
                 className="w-full px-3 py-2 mb-2 bg-zinc-50 border border-zinc-300 rounded-lg text-sm font-semibold text-zinc-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800"
               />
               <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1.5">
-                {CLASS_TYPE_OPTIONS.map((opt) => {
+                {classTypeOptions.map((opt) => {
                   const isSelected = room === opt;
                   return (
                     <button
@@ -553,7 +558,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
                   type="button"
                   onClick={() => setRoom("")}
                   className={`py-2 px-3 text-center rounded-lg border text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
-                    room !== "" && !CLASS_TYPE_OPTIONS.includes(room)
+                    room !== "" && !classTypeOptions.includes(room)
                       ? "bg-indigo-600 border-indigo-700 text-white shadow-xs"
                       : "bg-white border-zinc-300 text-zinc-700 hover:bg-indigo-50"
                   }`}
@@ -565,34 +570,34 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
-                5. Rodzaj finansowania
+                5. Lokalizacja / szczegóły
               </label>
               <input
                 id="input-location"
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder="Wpisz rodzaj finansowania"
+                placeholder="np. Sala 4, Siedziba główna, Zdalnie"
                 className="w-full px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-sm font-semibold text-zinc-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800"
               />
             </div>
           </div>
 
-          {/* 5. Rodzaj zajęć */}
+          {/* 5. Rodzaj zadania / zmiany */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
-              6. Rodzaj zajęć
+              6. Rodzaj zadania / zmiany
             </label>
             <input
               id="input-therapy"
               type="text"
               value={therapy}
               onChange={(e) => setTherapy(e.target.value)}
-              placeholder="Wpisz rodzaj zajęć (lub wybierz punkt poniżej)"
+              placeholder="Wpisz rodzaj zadania (lub wybierz poniżej)"
               className="w-full px-3 py-2 mb-2 bg-zinc-50 border border-zinc-300 rounded-lg text-sm font-semibold text-zinc-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800"
             />
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1.5">
-              {THERAPY_OPTIONS.map((opt) => {
+              {taskTypeOptions.map((opt) => {
                 const isSelected = therapy === opt;
                 return (
                   <button
@@ -613,7 +618,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
                 type="button"
                 onClick={() => setTherapy("")}
                 className={`py-2 px-3 text-center rounded-lg border text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
-                  therapy !== "" && !THERAPY_OPTIONS.includes(therapy)
+                  therapy !== "" && !taskTypeOptions.includes(therapy)
                     ? "bg-indigo-600 border-indigo-700 text-white shadow-xs"
                     : "bg-white border-zinc-300 text-zinc-700 hover:bg-indigo-50"
                 }`}
@@ -643,7 +648,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
                       orderName === "inne" ||
                       orderName === ""
                     ) {
-                      setOrderName("zlec. Lepsze Jutro");
+                      setOrderName(`zlec. ${orderNameOptions[0] || "Projekt A"}`);
                     }
                   }}
                   className="w-4 h-4 text-zinc-900 accent-zinc-900 cursor-pointer"
@@ -680,7 +685,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
                     setOrderType("inne");
                     if (
                       orderName === "etat" ||
-                      orderName === "zlec. Lepsze Jutro"
+                      orderName.startsWith("zlec.")
                     ) {
                       setOrderName("");
                     }
@@ -711,7 +716,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
                   className="w-full px-3 py-2 mb-2 bg-white border border-zinc-300 rounded-lg text-sm font-semibold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-800"
                 />
                 <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1.5">
-                  {ORDER_NAME_OPTIONS.map((opt) => {
+                  {orderNameOptions.map((opt) => {
                     const full = `zlec. ${opt}`;
                     const isSelected = orderName === full;
                     return (
@@ -734,7 +739,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
                     onClick={() => setOrderName("zlec. ")}
                     className={`py-2 px-3 text-center rounded-lg border text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                       orderName !== "" &&
-                      !ORDER_NAME_OPTIONS.some(
+                      !orderNameOptions.some(
                         (opt) => orderName === `zlec. ${opt}`,
                       )
                         ? "bg-indigo-600 border-indigo-700 text-white shadow-xs"
@@ -770,7 +775,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
               <div className="flex items-center gap-2">
                 <DollarSign className="w-4 h-4 text-blue-700" />
                 <label className="block text-xs font-bold uppercase tracking-wider text-blue-900">
-                  8. Źródło finansowania (tylko dla osoby tworzącej grafik)
+                  8. Budżet / źródło finansowania (tylko dla koordynatora)
                 </label>
               </div>
               {funding.length > 0 && (
@@ -787,11 +792,11 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
               )}
             </div>
             <p className="text-[11px] text-blue-800/80">
-              Wybierz źródło do bieżących podsumowań i statystyk koordynatora.
+              Opcjonalne oznaczenie budżetu lub projektu do podsumowań godzin.
             </p>
 
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-              {FUNDING_OPTIONS.map((opt) => {
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {fundingOptions.map((opt) => {
                 const isSelected = funding.includes(opt.id);
                 return (
                   <button
@@ -841,7 +846,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
               <div className="flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-indigo-700" />
                 <label className="block text-xs font-bold uppercase tracking-wider text-indigo-900">
-                  9. Instytucja (opcja dodatkowa)
+                  9. Dział / jednostka (opcja dodatkowa)
                 </label>
               </div>
               {institution && (
@@ -858,12 +863,11 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
               )}
             </div>
             <p className="text-[11px] text-indigo-800/80">
-              Wskaż placówkę realizacji zajęć (Szkoła, Przedszkole, OWI lub
-              Inne).
+              Wskaż dział, zespół lub placówkę realizacji.
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {INSTITUTION_OPTIONS.map((opt) => {
+              {institutionOptions.map((opt) => {
                 const isSelected = institution === opt.id;
                 return (
                   <button

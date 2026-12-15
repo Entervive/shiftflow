@@ -59,7 +59,7 @@ export const MobileAgenda: React.FC<MobileAgendaProps> = ({
           Grafik nie został jeszcze zaimportowany
         </p>
         <p className="mt-1 text-xs text-zinc-500">
-          Otwórz plik .mspdion przekazany przez koordynatora, aby zobaczyć swój
+          Otwórz plik grafiku (.shiftflow / .mspdion) przekazany przez firmę, aby zobaczyć swój
           plan pracy.
         </p>
       </div>

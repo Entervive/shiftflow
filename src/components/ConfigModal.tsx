@@ -8,7 +8,7 @@ import {
   RotateCcw,
   AlertCircle,
 } from "lucide-react";
-import { DAYS_OF_WEEK, ScheduleConfig, ScheduleEntry } from "../types";
+import { DAYS_OF_WEEK, INDUSTRY_PRESETS, IndustryPresetId, ScheduleConfig, ScheduleEntry } from "../types";
 import {
   buildAxisConflictMessage,
   dateToIso,
@@ -52,6 +52,8 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
   onSave,
 }) => {
   const [title, setTitle] = useState(config.title);
+  const [companyName, setCompanyName] = useState(config.companyName || "Moja Firma");
+  const [industryPreset, setIndustryPreset] = useState<IndustryPresetId>(config.industryPreset || "general");
   const [employeeName, setEmployeeName] = useState(config.employeeName);
   const [validFrom, setValidFrom] = useState(config.validFrom);
   const [validTo, setValidTo] = useState(config.validTo || "");
@@ -62,6 +64,8 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
 
   useEffect(() => {
     setTitle(config.title);
+    setCompanyName(config.companyName || "Moja Firma");
+    setIndustryPreset(config.industryPreset || "general");
     setEmployeeName(config.employeeName);
     setValidFrom(config.validFrom);
     setValidTo(config.validTo || "");
@@ -99,7 +103,9 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
 
     onSave({
       ...config,
-      title: title.trim() || "GRAFIK NA ROK SZKOLNY 2025-2026",
+      title: title.trim() || "GRAFIK PRACY",
+      companyName: companyName.trim() || "Moja Firma",
+      industryPreset,
       employeeName: employeeName.trim(),
       validFrom: validFrom.trim(),
       validTo: validTo.trim() || undefined,
@@ -131,13 +137,45 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2.5 text-red-700 text-sm">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">
+                Nazwa firmy / organizacji
+              </label>
+              <input
+                type="text"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder="np. Acme Sp. z o.o."
+                className="w-full px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-sm font-semibold text-zinc-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">
+                Szablon branżowy (słowniki)
+              </label>
+              <select
+                value={industryPreset}
+                onChange={(e) => setIndustryPreset(e.target.value as IndustryPresetId)}
+                className="w-full px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-sm font-semibold text-zinc-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800"
+              >
+                {Object.values(INDUSTRY_PRESETS).map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">
@@ -147,7 +185,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="np. GRAFIK NA ROK SZKOLNY 2025-2026"
+              placeholder="np. GRAFIK PRACY — DZIAŁ OBSŁUGI"
               className="w-full px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-sm font-semibold text-zinc-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800"
               required
             />
@@ -232,7 +270,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
                   type="text"
                   value={validTo}
                   onChange={(e) => setValidTo(e.target.value)}
-                  placeholder="np. 30.06.2026 (puste = cały rok szkolny)"
+                  placeholder="np. 30.06.2027 (puste = bez daty końcowej)"
                   className="w-full pl-9 pr-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-sm text-zinc-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-800"
                 />
               </div>

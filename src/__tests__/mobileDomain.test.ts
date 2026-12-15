@@ -1,14 +1,13 @@
 /**
  * Testy domenowe aplikacji mobilnej: generator kalendarza ICS, silnik zmian,
- * format pliku .mspdion i pomocniki dat.
+ * format pliku .shiftflow / .mspdion i pomocniki dat.
  *
  * Uruchomienie: `bun run test`
- * Testy są celowo bez frameworka — używają wbudowanego runnera Bun, żeby nie
- * dokładać zależności do projektu dostarczanego do szkoły.
+ * Testy są celowo bez frameworka — używają wbudowanego runnera Bun.
  */
 import { buildIcsCalendar } from "../utils/calendarIcs";
 import { diffEntries, diffEntryFields, buildRevisionFromDiff, buildEntryChangeMarkers } from "../utils/changeLog";
-import { createMspdionContent, parseMspdionFile } from "../utils/mspdionFormat";
+import { createScheduleContent, parseScheduleFile } from "../utils/scheduleFormat";
 import { buildAgendaForWeek, fromIsoDate, getWeekStartIso, resolveEntryDate, getIsoWeekNumber, addDaysIso } from "../utils/mobileDates";
 import { INITIAL_CONFIG } from "../utils/scheduleUtils";
 import { pluralWithCount, pluralPolish } from "../components/mobile/mobileStyles";
@@ -87,21 +86,22 @@ const markers = buildEntryChangeMarkers(rev ? [rev] : []);
 check("markers keyed by entryId", markers.has("e1") && markers.get("e1")?.revision.author === "Koordynator");
 
 console.log("\n== format roundtrip (1.1 -> 1.0 compat) ==");
-const content = createMspdionContent(config, [base({ date: "2026-03-09" })], {
+const content = createScheduleContent(config, [base({ date: "2026-03-09" })], {
   lastModifiedBy: "Anna", lastModifiedAt: "2026-03-01T10:00:00.000Z", publishedAt: "2026-03-01T10:00:00.000Z", publishCount: 3, revisions: rev ? [rev] : [],
 });
 const parsed = JSON.parse(content);
+check("format SHIFTFLOW_SCHEDULE", parsed.format === "SHIFTFLOW_SCHEDULE");
 check("version 1.1", parsed.version === "1.1");
-const back = parseMspdionFile(content);
+const back = parseScheduleFile(content);
 check("roundtrip ok", back.success && (back.entries?.length ?? 0) === 1 && back.entries?.[0].date === "2026-03-09");
 check("publishedAt kept", back.publishedAt === "2026-03-01T10:00:00.000Z" && back.publishCount === 3);
 check("revisions kept", back.revisions?.length === 1 && back.revisions[0].changes?.length === 1);
-const legacy = parseMspdionFile(JSON.stringify({ format: "MSPDION_SCHEDULE", version: "1.0", config, entries: [base()] }));
+const legacy = parseScheduleFile(JSON.stringify({ format: "MSPDION_SCHEDULE", version: "1.0", config, entries: [base()] }));
 check("legacy 1.0 opens", legacy.success && (legacy.entries?.length ?? 0) === 1 && legacy.entries?.[0].date === undefined);
-const legacyRevs = parseMspdionFile(JSON.stringify({ config, entries: [base()], revisions: [{ id: "r1", author: "A", timestamp: "2026-01-01T00:00:00Z", summary: "s", action: "add" }] }));
+const legacyRevs = parseScheduleFile(JSON.stringify({ config, entries: [base()], revisions: [{ id: "r1", author: "A", timestamp: "2026-01-01T00:00:00Z", summary: "s", action: "add" }] }));
 check("legacy revisions normalized", legacyRevs.revisions?.length === 1 && legacyRevs.revisions[0].action === "add");
-check("raw array accepted", parseMspdionFile(JSON.stringify([base()])).entries?.length === 1);
-check("garbage rejected", parseMspdionFile("{{").success === false);
+check("raw array accepted", parseScheduleFile(JSON.stringify([base()])).entries?.length === 1);
+check("garbage rejected", parseScheduleFile("{{").success === false);
 
 console.log("\n== dates ==");
 check("2026-03-09 is Monday", getWeekStartIso("2026-03-09") === "2026-03-09");

@@ -74,10 +74,10 @@ function initialFocus(): { dateIso: string; weekStartIso: string } {
 }
 
 /**
- * Korzeń aplikacji mobilnej dla pracowników MSPDION.
+ * Korzeń aplikacji mobilnej dla pracowników w ShiftFlow.
  *
  * Widok jest wyłącznie do odczytu — grafik tworzy koordynator na komputerze,
- * a pracownik otrzymuje plik .mspdion i importuje go na telefon. Dzięki temu
+ * a pracownik otrzymuje plik grafiku (.shiftflow / .mspdion) i importuje go na telefon. Dzięki temu
  * aplikacja nie wymaga konta, serwera ani połączenia z internetem.
  */
 interface MobileAppProps {
@@ -205,18 +205,18 @@ export const MobileApp: React.FC<MobileAppProps> = ({ initialSnapshot }) => {
       const mobile = platform === "android" || platform === "ios";
       const selected = await open({
         multiple: false,
-        defaultPath: "grafik.mspdion",
+        defaultPath: "grafik.shiftflow",
         fileAccessMode: "copy",
         filters: mobile
           ? await getMobileFileFilters()
-          : [{ name: "Grafik MSPDION", extensions: ["mspdion", "json"] }],
+          : [{ name: "Grafik ShiftFlow", extensions: ["shiftflow", "grafik", "mspdion", "json"] }],
       });
       if (typeof selected !== "string") return;
 
-      const fileName = selected.split(/[\\/]/).pop() || "grafik.mspdion";
+      const fileName = selected.split(/[\\/]/).pop() || "grafik.shiftflow";
       if (!isScheduleFileName(fileName)) {
         setError(
-          `Wybrany plik „${fileName}” nie jest plikiem grafiku. Wybierz plik zakończony na .mspdion lub .json.`,
+          `Wybrany plik „${fileName}” nie jest plikiem grafiku. Wybierz plik zakończony na .shiftflow, .grafik, .mspdion lub .json.`,
         );
         return;
       }
