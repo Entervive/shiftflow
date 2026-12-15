@@ -1,6 +1,6 @@
 name: app
 options:
-  bundleIdPrefix: app.shiftflow.schedule
+  bundleIdPrefix: app.shiftflow.viewer
   deploymentTarget:
     iOS: 16.0
 fileGroups: [../../src]
@@ -10,8 +10,8 @@ configs:
 settingGroups:
   app:
     base:
-      PRODUCT_NAME: ShiftFlow
-      PRODUCT_BUNDLE_IDENTIFIER: app.shiftflow.schedule
+      PRODUCT_NAME: ShiftFlow Viewer
+      PRODUCT_BUNDLE_IDENTIFIER: app.shiftflow.viewer
 targetTemplates:
   app:
     type: application

@@ -18,7 +18,7 @@ android {
     namespace = "pl.mspdion.grafik"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "app.shiftflow.schedule"
+        applicationId = "app.shiftflow.viewer"
         minSdk = 24
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
